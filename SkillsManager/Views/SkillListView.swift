@@ -54,9 +54,11 @@ struct SkillListView: View {
 	var onAddToCollection: ((Skill) -> Void)? = nil
 	var onRemoveFromCollection: ((Skill) -> Void)? = nil
 	var onAddSelectionToCollection: (([Skill]) -> Void)? = nil
+	var startsInGrid = true
 
 	@State private var listSelection: Set<Skill> = []
 	@State private var searchQuery = SkillSearchQuery()
+	@State private var isGridView = true
 	/// Confirmed here, not in the row: an alert attached to a `List` row never appears on macOS 27.
 	@State private var pendingRemoval: Skill?
 	@Environment(\.skillDeletionNeedsPreview) private var deletionNeedsPreview
@@ -123,7 +125,8 @@ struct SkillListView: View {
 				resultCount: visibleSkills.count,
 				totalCount: scopedSkills.count,
 				sources: sourceOptions,
-				agents: agentOptions
+					agents: agentOptions,
+					isGridView: $isGridView
 			)
 
 			Divider()
@@ -147,13 +150,36 @@ struct SkillListView: View {
 					}
 				}
 			} else {
-				List(selection: $listSelection) {
-					ForEach(visibleSkills) { skill in
-						row(for: skill)
+					Group {
+						if isGridView {
+							ScrollView {
+								LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
+									ForEach(visibleSkills) { skill in
+										SkillGridCard(
+											skill: skill,
+											isSelected: listSelection.contains(skill),
+											onSelect: { listSelection = [skill] },
+											onToggleSelection: { toggleSelection(of: skill) },
+											onToggleStar: { onToggleStar(skill) },
+											onInstall: { Task { await onInstall(skill) } },
+											onRemove: { requestRemoval(skill) },
+											onAddToCollection: onAddToCollection.map { action in { action(skill) } },
+											onRemoveFromCollection: onRemoveFromCollection.map { action in { action(skill) } }
+										)
+									}
+								}
+								.padding(16)
+							}
+						} else {
+							List(selection: $listSelection) {
+								ForEach(visibleSkills) { skill in
+									row(for: skill)
+								}
+							}
+							.listStyle(.plain)
+						}
 					}
-				}
-				.listStyle(.plain)
-				.safeAreaInset(edge: .bottom, spacing: 0) {
+					.safeAreaInset(edge: .bottom, spacing: 0) {
 					if listSelection.count > 1 {
 						BatchActionBar(
 							selection: listSelection,
@@ -185,6 +211,7 @@ struct SkillListView: View {
 		.searchable(text: $searchQuery.text, prompt: "Search names, descriptions, tags, agents")
 		.modifier(SearchFieldShortcut())
 		.onAppear {
+			isGridView = startsInGrid
 			if let sharedSearchText, searchQuery.text != sharedSearchText.wrappedValue {
 				searchQuery.text = sharedSearchText.wrappedValue
 			}
@@ -234,6 +261,14 @@ struct SkillListView: View {
 		}
 	}
 
+	private func toggleSelection(of skill: Skill) {
+		if listSelection.contains(skill) {
+			listSelection.remove(skill)
+		} else {
+			listSelection.insert(skill)
+		}
+	}
+
 	// MARK: - Batch helpers
 
 	private func row(for skill: Skill) -> some View {
@@ -270,6 +305,7 @@ private struct SkillFilterBar: View {
 	let totalCount: Int
 	let sources: [String]
 	let agents: [String]
+	@Binding var isGridView: Bool
 
 	var body: some View {
 		HStack(spacing: 10) {
@@ -318,6 +354,13 @@ private struct SkillFilterBar: View {
 				.monospacedDigit()
 
 			Spacer(minLength: 8)
+			Picker("View", selection: $isGridView) {
+				Image(systemName: "square.grid.2x2").tag(true)
+				Image(systemName: "list.bullet").tag(false)
+			}
+			.pickerStyle(.segmented)
+			.labelsHidden()
+			.fixedSize()
 
 			if query.activeFilterCount > 0 {
 				Button("Clear") { query.clearFilters() }
@@ -329,6 +372,91 @@ private struct SkillFilterBar: View {
 		.padding(.horizontal, 12)
 		.padding(.vertical, 7)
 		.background(Color(nsColor: .windowBackgroundColor))
+	}
+}
+
+private struct SkillGridCard: View {
+	let skill: Skill
+	let isSelected: Bool
+	let onSelect: () -> Void
+	let onToggleSelection: () -> Void
+	let onToggleStar: () -> Void
+	let onInstall: () -> Void
+	let onRemove: () -> Void
+	let onAddToCollection: (() -> Void)?
+	let onRemoveFromCollection: (() -> Void)?
+	@State private var isHovered = false
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 10) {
+			HStack(alignment: .top, spacing: 8) {
+				Button(action: onSelect) {
+					Text(skill.displayName)
+						.font(.headline)
+						.lineLimit(1)
+					}
+					.buttonStyle(.plain)
+				Spacer(minLength: 0)
+				if skill.installState == .installed {
+					Image(systemName: "checkmark.circle.fill")
+						.foregroundStyle(.green)
+						.help("Installed")
+				}
+				if isSelected || isHovered {
+					Toggle("Select \(skill.displayName)", isOn: Binding(
+						get: { isSelected },
+						set: { _ in onToggleSelection() }
+					))
+					.labelsHidden()
+					.toggleStyle(.checkbox)
+				}
+			}
+			Text(skill.description.isEmpty ? String(localized: "No description") : skill.description)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+				.lineLimit(2)
+			Spacer(minLength: 0)
+			Divider()
+			HStack(spacing: 6) {
+				Label(SkillSearch.sourceName(for: skill), systemImage: "arrow.branch")
+					.font(.caption2)
+					.foregroundStyle(.secondary)
+				Spacer(minLength: 4)
+				Button(action: onToggleStar) {
+					Image(systemName: skill.isStarred ? "star.fill" : "star")
+				}
+				.buttonStyle(.plain)
+				.foregroundStyle(skill.isStarred ? ConsoleTheme.starGold : .secondary)
+				.accessibilityLabel(skill.isStarred ? "Unstar \(skill.displayName)" : "Star \(skill.displayName)")
+				Menu {
+					if let onAddToCollection {
+						Button("Add to Collection…", action: onAddToCollection)
+					}
+					if let onRemoveFromCollection {
+						Button("Remove from Collection", role: .destructive, action: onRemoveFromCollection)
+					}
+					Divider()
+					if skill.installState == .installed {
+						Button(skill.canMoveToTrash ? "Move to Trash…" : "\(skill.removalTitle)…", role: .destructive, action: onRemove)
+					} else {
+						Button(skill.installState == .trial ? "Keep" : "Install", action: onInstall)
+					}
+				} label: {
+					Image(systemName: "ellipsis")
+				}
+				.menuStyle(.borderlessButton)
+				.accessibilityLabel("More actions for \(skill.displayName)")
+			}
+		}
+		.padding(12)
+		.frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
+		.background(.background, in: RoundedRectangle(cornerRadius: 10))
+		.overlay {
+			RoundedRectangle(cornerRadius: 10)
+				.stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.18), lineWidth: isSelected ? 2 : 1)
+		}
+		.contentShape(RoundedRectangle(cornerRadius: 10))
+		.onHover { isHovered = $0 }
 	}
 }
 
@@ -591,7 +719,7 @@ private func showSkillInFinder(_ skill: Skill) {
 }
 
 #if DEBUG
-#Preview {
+#Preview("Library · Grid") {
 	@Previewable @State var selected: Skill? = nil
 	SkillListView(
 		skills: Skill.mockSkills,
@@ -602,7 +730,22 @@ private func showSkillInFinder(_ skill: Skill) {
 		onMoveToTrash: { _ in },
 		onToggleStar: { _ in }
 	)
-	.frame(width: 300, height: 500)
+		.frame(width: 1100, height: 760)
+}
+
+#Preview("Library · List") {
+	@Previewable @State var selected: Skill? = nil
+	SkillListView(
+		skills: Skill.mockSkills,
+		filter: .all,
+		selectedSkill: $selected,
+		onInstall: { _ in },
+		onUninstall: { _ in },
+		onMoveToTrash: { _ in },
+		onToggleStar: { _ in },
+		startsInGrid: false
+	)
+	.frame(width: 1100, height: 760)
 }
 #endif
 

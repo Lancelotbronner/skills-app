@@ -62,7 +62,7 @@ struct ControlCenterView: View {
 					.contentTransition(.numericText())
 					.animation(reduceMotion ? nil : .snappy(duration: 0.24), value: summaryText)
 
-				LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
+				LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
 					DashboardStatCard(title: "Skills", value: "\(skills.count)", symbol: "books.vertical")
 					DashboardStatCard(title: "Enabled", value: "\(skills.filter { $0.installState == .installed }.count)", symbol: "checkmark.shield")
 					DashboardStatCard(title: "Active agents", value: "\(activeAgentCount)", symbol: "cpu")
@@ -73,7 +73,11 @@ struct ControlCenterView: View {
 					DashboardStatCard(title: "Library size", value: "—", symbol: "internaldrive")
 				}
 
-				LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], alignment: .leading, spacing: 12) {
+				LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 12) {
+					DashboardPanel(title: "Updates", symbol: "arrow.down.circle") {
+						Text("Update checks aren’t available yet.")
+							.foregroundStyle(.secondary)
+					}
 					DashboardPanel(title: "Agents", symbol: "cpu") {
 						if detectedAgents.isEmpty {
 							Text("No agents detected").foregroundStyle(.secondary)
@@ -83,15 +87,15 @@ struct ControlCenterView: View {
 							}
 						}
 					}
-					DashboardPanel(title: "Updates", symbol: "arrow.down.circle") {
-						Text("Update checks aren’t available yet.")
-							.foregroundStyle(.secondary)
-					}
 					DashboardPanel(title: "Active Preset", symbol: "square.stack.3d.up") {
 						Text("Preset management is not connected yet.")
 							.foregroundStyle(.secondary)
 						Button("Create a Preset", action: onOpenPresets)
 							.buttonStyle(.bordered)
+					}
+					DashboardPanel(title: "Recent Activity", symbol: "clock") {
+						Text("No recent activity is recorded yet.")
+							.foregroundStyle(.secondary)
 					}
 				}
 
@@ -179,10 +183,19 @@ private struct DashboardStatCard: View {
 	let symbol: String
 
 	var body: some View {
-		LabeledContent(title) {
-			Label(value, systemImage: symbol)
-				.font(.title3.weight(.semibold))
-				.monospacedDigit()
+		HStack(spacing: 12) {
+			Image(systemName: symbol)
+				.font(.title3)
+				.frame(width: 40, height: 40)
+				.background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
+			VStack(alignment: .leading, spacing: 2) {
+				Text(value)
+					.font(.title2.weight(.semibold))
+					.monospacedDigit()
+				Text(title)
+					.font(.caption)
+					.foregroundStyle(.secondary)
+			}
 		}
 		.padding(12)
 		.frame(maxWidth: .infinity, alignment: .leading)
@@ -210,6 +223,31 @@ private struct DashboardPanel<Content: View>: View {
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
 	}
+}
+
+#Preview("Dashboard") {
+	@Previewable @State var selectedFilter: SidebarFilter = .controlCenter
+	let skills = Skill.mockSkills
+	NavigationSplitView {
+		SidebarView(selectedFilter: $selectedFilter, skills: skills, detectedAgents: AgentRegistry.installedAgents())
+	} detail: {
+	ControlCenterView(
+		collections: [
+			CollectionRecord(name: "Web", memberSkillIDs: Array(Skill.mockSkills.prefix(3).map(\.persistenceID)), mountedAgentIDs: ["codex"]),
+			CollectionRecord(name: "SwiftUI", memberSkillIDs: [Skill.mockSkills[2].persistenceID], mountedAgentIDs: [])
+		],
+		skills: Skill.mockSkills,
+		detectedAgents: AgentRegistry.installedAgents(),
+		statusFor: { _, _ in .mounted },
+		onOpen: { _ in },
+		onCreate: { _ in },
+		onToggleAgent: { _, _, _ in },
+		onReapply: { _, _ in },
+		onRename: { _, _ in },
+		onDelete: { _, _ in }
+	)
+	}
+	.frame(width: 1450, height: 900)
 }
 
 // MARK: - Collection card

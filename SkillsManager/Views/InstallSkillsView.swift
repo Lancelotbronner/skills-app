@@ -4,8 +4,18 @@ struct InstallSkillsView<Catalog: View>: View {
     let onImportLocal: () -> Void
     let catalog: Catalog
 
-    @State private var selectedSource: InstallSkillSource = .local
+    @State private var selectedSource: InstallSkillSource
     @State private var sourceLocation = ""
+
+    init(
+        onImportLocal: @escaping () -> Void,
+        catalog: Catalog,
+        initialSource: InstallSkillSource = .local
+    ) {
+        self.onImportLocal = onImportLocal
+        self.catalog = catalog
+        _selectedSource = State(initialValue: initialSource)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,7 +69,14 @@ struct InstallSkillsView<Catalog: View>: View {
             Button("Choose Folder…", action: onImportLocal)
                 .buttonStyle(.borderedProminent)
         }
-        .frame(maxWidth: 620)
+        .frame(maxWidth: 900, minHeight: 320)
+        .padding(24)
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(style: StrokeStyle(lineWidth: 1, dash: [6]))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(36)
     }
 
     private var discoveredContent: some View {
@@ -102,7 +119,7 @@ struct InstallSkillsView<Catalog: View>: View {
     }
 }
 
-private enum InstallSkillSource: String, CaseIterable, Identifiable {
+enum InstallSkillSource: String, CaseIterable, Identifiable {
     case local
     case git
     case skillsSh
@@ -120,4 +137,24 @@ private enum InstallSkillSource: String, CaseIterable, Identifiable {
         case .discovered: "Discovered"
         }
     }
+}
+
+#Preview("Install Skills · Local") {
+	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"))
+	.frame(width: 1100, height: 760)
+}
+
+#Preview("Install Skills · Git") {
+	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"), initialSource: .git)
+	.frame(width: 1100, height: 760)
+}
+
+#Preview("Install Skills · Well-Known") {
+	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"), initialSource: .wellKnown)
+	.frame(width: 1100, height: 760)
+}
+
+#Preview("Install Skills · Discovered") {
+	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"), initialSource: .discovered)
+	.frame(width: 1100, height: 760)
 }

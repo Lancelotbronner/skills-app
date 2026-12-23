@@ -569,6 +569,18 @@ struct ContentView: View {
 			.onChange(of: managedProjectLinkRecords) {
 				refreshProjectBindingOverview()
 			}
+			.onChange(of: descriptionLanguageMode) {
+				guard !usesUIStateMatrixFixture else { return }
+				Task { await store.refreshLocalizedDescriptions(using: locale) }
+			}
+			.onChange(of: manualDescriptionLocale) {
+				guard !usesUIStateMatrixFixture else { return }
+				Task { await store.refreshLocalizedDescriptions(using: locale) }
+			}
+			.onChange(of: locale.identifier) {
+				guard !usesUIStateMatrixFixture else { return }
+				Task { await store.refreshLocalizedDescriptions(using: locale) }
+			}
 			.onChange(of: skillPlacementSignature) {
 				guard !usesUIStateMatrixFixture else { return }
 				// Recompute status after a file-watcher rescan or ⌘R (for example, a manually deleted link turns the indicator amber).

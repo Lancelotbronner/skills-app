@@ -274,7 +274,7 @@ extension ContentView {
 				onToggleStar: { skill in toggleStar(for: skill) },
 					onAddToCollection: { skill in pendingCollectionAdd = CollectionAddRequest(skills: [skill]) },
 					onAddSelectionToCollection: { skills in pendingCollectionAdd = CollectionAddRequest(skills: skills) },
-					startsInGrid: selectedFilter != .all
+					startsInGrid: selectedFilter != .all && selectedFilter != .starred
 			)
 		}
 	}

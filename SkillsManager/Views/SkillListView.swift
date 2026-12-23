@@ -124,6 +124,10 @@ struct SkillListView: View {
 		)
 	}
 
+	private var showsLibraryTable: Bool {
+		filter == .all || filter == .starred
+	}
+
 	var body: some View {
 		// Searched once per update instead of once per use below.
 		let visibleSkills = visibleSkills
@@ -169,7 +173,7 @@ struct SkillListView: View {
 								.padding(16)
 							}
 							} else {
-								if filter == .all {
+								if showsLibraryTable {
 									libraryTable(visibleSkills)
 								} else {
 									List(selection: $listSelection) {
@@ -213,7 +217,7 @@ struct SkillListView: View {
 		.frame(minWidth: 260)
 		.searchable(text: $searchQuery.text, prompt: "Search names, descriptions, tags, agents")
 		.toolbar {
-			ToolbarItem(placement: .navigation) {
+			ToolbarItem(placement: .automatic) {
 				filterMenu
 			}
 			ToolbarItem(placement: .principal) {

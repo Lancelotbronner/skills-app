@@ -3,8 +3,21 @@ import AppKit
 
 /// Whether deleting a Skill needs the project cleanup preview. When it does, that preview is the
 /// only confirmation, so the list skips its own alert.
+struct SkillDeletionNeedsPreview {
+	private let action: @MainActor (Skill) -> Bool
+
+	init(action: @escaping @MainActor (Skill) -> Bool = { _ in false }) {
+		self.action = action
+	}
+
+	@MainActor
+	func callAsFunction(_ skill: Skill) -> Bool {
+		action(skill)
+	}
+}
+
 extension EnvironmentValues {
-	@Entry var skillDeletionNeedsPreview: @MainActor (Skill) -> Bool = { _ in false }
+	@Entry var skillDeletionNeedsPreview = SkillDeletionNeedsPreview()
 
 	/// Search text shared by every Skill list, so it survives moving between All Skills,
 	/// a Collection and an agent.

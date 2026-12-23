@@ -247,7 +247,7 @@ struct ContentView: View {
 
 	var body: some View {
 		splitView
-			.environment(\.skillDeletionNeedsPreview, skillDeletionNeedsPreview)
+			.environment(\.skillDeletionNeedsPreview, SkillDeletionNeedsPreview(action: skillDeletionNeedsPreview))
 			.environment(\.sharedSkillSearchText, $skillSearchText)
 			.preferredColorScheme(uiStateMatrixPreferredColorScheme)
 			.onChange(of: selectedFilter) {

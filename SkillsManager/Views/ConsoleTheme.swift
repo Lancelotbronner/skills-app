@@ -196,6 +196,8 @@ struct MountStatusDot: View {
 	let status: MountStatus
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@State private var pulseActive = false
+	@State private var previousStatus: MountStatus?
+	@State private var pulseTaskID = 0
 
 	var body: some View {
 		ZStack {
@@ -220,16 +222,30 @@ struct MountStatusDot: View {
 				.frame(width: 7.5, height: 7.5)
 		}
 		.frame(width: 14, height: 14)
-		.onChange(of: status) { oldValue, newValue in
-			guard newValue == .mounted, oldValue != .mounted, !reduceMotion else { return }
-			pulseActive = false
+		.task(id: status) {
+			pulseTaskID += 1
+			let currentPulseTaskID = pulseTaskID
+			let oldStatus = previousStatus
+			previousStatus = status
+
+			guard let oldStatus,
+				  status == .mounted,
+				  oldStatus != .mounted,
+				  !reduceMotion else {
+				pulseActive = false
+				return
+			}
+
 			withAnimation(.easeOut(duration: 0.5)) {
 				pulseActive = true
 			}
-			Task { @MainActor in
-				try? await Task.sleep(for: .milliseconds(540))
-				pulseActive = false
+			do {
+				try await Task.sleep(for: .milliseconds(540))
+			} catch {
+				// A status change cancels this task; the next task owns the pulse state.
 			}
+			guard pulseTaskID == currentPulseTaskID else { return }
+			pulseActive = false
 		}
 	}
 

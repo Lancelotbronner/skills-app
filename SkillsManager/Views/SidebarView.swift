@@ -102,17 +102,14 @@ struct SidebarView: View {
 					}
 				}
 
-				Section {
+				Section("Project") {
 					if currentProjectURL != nil {
 						SidebarRow(filter: .project, count: projectSkillCount, selectedFilter: selectedFilter)
 						SidebarRow(filter: .agentDocs, count: agentDocCount, selectedFilter: selectedFilter)
 					}
-				} header: {
-					HStack {
-						Text("Project")
-						Spacer()
-						addWorkspaceMenu
-					}
+				}
+				.sectionActions {
+					addWorkspaceMenu
 				}
 			}
 		}

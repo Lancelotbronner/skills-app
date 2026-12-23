@@ -18,179 +18,10 @@ enum SkillStoreRemovalError: Error, LocalizedError {
 	}
 }
 
-enum DescriptionTranslationSkipReason: String, CaseIterable, Equatable, Sendable {
-	case alreadyTranslated
-	case missingBaseDescription
-	case samePrimaryLanguage
-	case unchanged
-
-	var summaryLabel: String {
-		switch self {
-		case .alreadyTranslated: return String(localized: "already translated")
-		case .missingBaseDescription: return String(localized: "no summary")
-		case .samePrimaryLanguage: return String(localized: "same language")
-		case .unchanged: return String(localized: "unchanged")
-		}
-	}
-
-	var sortOrder: Int {
-		switch self {
-		case .missingBaseDescription: return 0
-		case .alreadyTranslated: return 1
-		case .samePrimaryLanguage: return 2
-		case .unchanged: return 3
-		}
-	}
-}
-
-enum DescriptionTranslationFailureReason: String, CaseIterable, Equatable, Sendable {
-	case providerCooldown
-	case serviceUnavailable
-	case modelUnavailable
-	case requestTimedOut
-	case requestFailed
-
-	var summaryLabel: String {
-		switch self {
-		case .providerCooldown: return String(localized: "cooldown")
-		case .serviceUnavailable: return String(localized: "service unavailable")
-		case .modelUnavailable: return String(localized: "model unavailable")
-		case .requestTimedOut: return String(localized: "timeout")
-		case .requestFailed: return String(localized: "request failed")
-		}
-	}
-
-	var sortOrder: Int {
-		switch self {
-		case .requestTimedOut: return 0
-		case .providerCooldown: return 1
-		case .serviceUnavailable: return 2
-		case .modelUnavailable: return 3
-		case .requestFailed: return 4
-		}
-	}
-}
-
-enum DescriptionTranslationDeferredReason: String, CaseIterable, Equatable, Sendable {
-	case summaryNotLoaded
-
-	var summaryLabel: String {
-		switch self {
-		case .summaryNotLoaded: return String(localized: "summary not loaded")
-		}
-	}
-
-	var sortOrder: Int {
-		switch self {
-		case .summaryNotLoaded: return 0
-		}
-	}
-}
-
-enum DescriptionTranslationAttempt: Equatable, Sendable {
-	case translated(String)
-	case skipped(DescriptionTranslationSkipReason)
-	case failed(DescriptionTranslationFailureReason)
-}
-
-enum DescriptionTranslationScope: Equatable, Sendable {
-	case all
-	case skill(id: String)
-	case projectSkill(id: String)
-}
-
-struct DescriptionTranslationSummary: Equatable, Sendable {
-	var translated = 0
-	var skipped = 0
-	var deferred = 0
-	var failed = 0
-	var skippedReasons: [DescriptionTranslationSkipReason: Int] = [:]
-	var deferredReasons: [DescriptionTranslationDeferredReason: Int] = [:]
-	var failedReasons: [DescriptionTranslationFailureReason: Int] = [:]
-
-	mutating func formUnion(_ other: DescriptionTranslationSummary) {
-		translated += other.translated
-		skipped += other.skipped
-		deferred += other.deferred
-		failed += other.failed
-		for (reason, count) in other.skippedReasons {
-			skippedReasons[reason, default: 0] += count
-		}
-		for (reason, count) in other.deferredReasons {
-			deferredReasons[reason, default: 0] += count
-		}
-		for (reason, count) in other.failedReasons {
-			failedReasons[reason, default: 0] += count
-		}
-	}
-
-	mutating func recordSkip(_ reason: DescriptionTranslationSkipReason) {
-		skipped += 1
-		skippedReasons[reason, default: 0] += 1
-	}
-
-	mutating func recordDeferred(_ reason: DescriptionTranslationDeferredReason) {
-		deferred += 1
-		deferredReasons[reason, default: 0] += 1
-	}
-
-	mutating func recordFailure(_ reason: DescriptionTranslationFailureReason) {
-		failed += 1
-		failedReasons[reason, default: 0] += 1
-	}
-
-	mutating func recordTranslation() {
-		translated += 1
-	}
-
-	var statusText: String {
-		var parts = ["Translated \(translated)", "Skipped \(skipped)"]
-		if deferred > 0 {
-			parts.append("Pending \(deferred)")
-		}
-		parts.append("Failed \(failed)")
-		return parts.joined(separator: " · ")
-	}
-
-	var breakdownText: String? {
-		var parts: [String] = []
-
-		let failureParts = failedReasons.sorted {
-			if $0.value != $1.value { return $0.value > $1.value }
-			return $0.key.sortOrder < $1.key.sortOrder
-		}.prefix(2).map { "\($0.key.summaryLabel) \($0.value)" }
-		parts.append(contentsOf: failureParts)
-
-		let deferredParts = deferredReasons.sorted {
-			if $0.value != $1.value { return $0.value > $1.value }
-			return $0.key.sortOrder < $1.key.sortOrder
-		}.prefix(max(0, 3 - parts.count)).map { "\($0.key.summaryLabel) \($0.value)" }
-		parts.append(contentsOf: deferredParts)
-
-		let skipParts = skippedReasons.sorted {
-			if $0.value != $1.value { return $0.value > $1.value }
-			return $0.key.sortOrder < $1.key.sortOrder
-		}.prefix(max(0, 3 - parts.count)).map { "\($0.key.summaryLabel) \($0.value)" }
-		parts.append(contentsOf: skipParts)
-
-		return parts.isEmpty ? nil : parts.joined(separator: " · ")
-	}
-
-	var toolbarText: String {
-		guard let breakdownText else { return statusText }
-		return "\(statusText) · \(breakdownText)"
-	}
-
-	var helpText: String {
-		toolbarText
-	}
-}
-
 @Observable
 @MainActor
 final class SkillStore {
 	typealias DiscoverInstaller = @Sendable (DiscoverSkill, [String], @escaping @Sendable (String) -> Void) async throws -> Void
-	typealias TranslationDebugLogger = @Sendable (String) -> Void
 
 	// MARK: - State
 
@@ -213,8 +44,6 @@ final class SkillStore {
 	var isLoadingAgentDocs = false
 	var isSyncingAgentDocs = false
 	var isSyncing = false
-	var isTranslatingDescriptions = false
-	var lastTranslationSummary: DescriptionTranslationSummary?
 	var errorMessage: String?
 	/// Skills whose local copies changed before an update and need confirmation before overwrite.
 	var pendingUpdateOverwrite: Skill?
@@ -231,9 +60,8 @@ final class SkillStore {
 	private let discoverCache: DiscoverDirectoryCache
 	private let discoverInstaller: DiscoverInstaller
 	private let lifecycleService: SkillLifecycleService
+	private let descriptionLocalizer: DescriptionLocalizationService
 	private let openClawAdapter: OpenClawAdapter
-	private let descriptionLocalizer: any DescriptionLocalizing
-	private let translationDebugLogger: TranslationDebugLogger
 	private var discoverRefreshLoopTask: Task<Void, Never>?
 	private var loadingDiscoverSkillDetails = Set<String>()
 	private let discoverDetailRefreshInterval: TimeInterval = 7 * 24 * 60 * 60
@@ -252,19 +80,17 @@ final class SkillStore {
 			librarySkillsDirectory: AgentRegistry.librarySkillsDir()
 		),
 		directoryService: SkillsDirectoryService = SkillsDirectoryService(),
+		descriptionLocalizer: DescriptionLocalizationService = DescriptionLocalizationService(),
 		discoverCache: DiscoverDirectoryCache = DiscoverDirectoryCache(),
 		openClawAdapter: OpenClawAdapter = OpenClawAdapter(),
-		descriptionLocalizer: any DescriptionLocalizing = DescriptionLocalizationService(),
-		translationDebugLogger: @escaping TranslationDebugLogger = { Swift.print($0) },
 		discoverInstaller: DiscoverInstaller? = nil
 	) {
 		self.claudeAdapter = claudeAdapter
 		self.universalAdapter = universalAdapter
 		self.directoryService = directoryService
+		self.descriptionLocalizer = descriptionLocalizer
 		self.discoverCache = discoverCache
 		self.openClawAdapter = openClawAdapter
-		self.descriptionLocalizer = descriptionLocalizer
-		self.translationDebugLogger = translationDebugLogger
 		let lifecycleService = SkillLifecycleService(
 			librarySkillsDirectory: AgentRegistry.librarySkillsDir()
 		)
@@ -887,42 +713,6 @@ final class SkillStore {
 		discoverableSkillDetails = localizedDetails
 	}
 
-	func translateDescriptions(
-		using locale: Locale = .autoupdatingCurrent,
-		scope: DescriptionTranslationScope = .all
-	) async {
-		guard !isTranslatingDescriptions else { return }
-
-		isTranslatingDescriptions = true
-		defer { isTranslatingDescriptions = false }
-
-		let config = AppSettings.currentLLMConfig()
-		logTranslationRunStart(locale: locale, config: config)
-		await refreshLocalizedDescriptions(using: locale)
-		var summary = DescriptionTranslationSummary()
-		switch scope {
-		case .all:
-			summary.formUnion(await translateMissingSkillDescriptions(locale: locale))
-			guard summary.failed == 0 else {
-				lastTranslationSummary = summary
-				logTranslationRunSummary(summary)
-				return
-			}
-			summary.formUnion(await translateMissingProjectDescriptions(locale: locale))
-			guard summary.failed == 0 else {
-				lastTranslationSummary = summary
-				logTranslationRunSummary(summary)
-				return
-			}
-		case .skill(let id):
-			summary.formUnion(await translateMissingSkillDescription(id: id, locale: locale))
-		case .projectSkill(let id):
-			summary.formUnion(await translateMissingProjectDescription(id: id, locale: locale))
-		}
-		lastTranslationSummary = summary
-		logTranslationRunSummary(summary)
-	}
-
 	func storeLoadedDiscoverDetail(
 		_ detail: DiscoverSkill,
 		locale: Locale = .autoupdatingCurrent,
@@ -992,188 +782,6 @@ final class SkillStore {
 		return localized
 	}
 
-	private func translateMissingSkillDescriptions(locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		let config = AppSettings.currentLLMConfig()
-		var summary = DescriptionTranslationSummary()
-		for index in skills.indices {
-			guard skills[index].localizedDescription == nil else {
-				summary.recordSkip(.alreadyTranslated)
-				continue
-			}
-			guard !skills[index].baseDescription.isEmpty else {
-				summary.recordSkip(.missingBaseDescription)
-				continue
-			}
-			let attempt = await descriptionLocalizer.translationAttempt(
-				skillID: skills[index].id,
-				baseDescription: skills[index].baseDescription,
-				baseDescriptionLocale: skills[index].baseDescriptionLocale,
-				locale: locale,
-				config: config
-			)
-			switch attempt {
-			case .translated(let translated):
-				skills[index].localizedDescription = translated == skills[index].baseDescription ? nil : translated
-				if skills[index].localizedDescription == nil {
-					summary.recordSkip(.unchanged)
-				} else {
-					summary.recordTranslation()
-				}
-			case .skipped(let reason):
-				summary.recordSkip(reason)
-			case .failed(let reason):
-				summary.recordFailure(reason)
-				logTranslationFailure(kind: "skill", skillID: skills[index].id, reason: reason)
-				return summary
-			}
-		}
-		return summary
-	}
-
-	private func translateMissingSkillDescription(id: String, locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		guard let index = skills.firstIndex(where: { $0.id == id }) else { return DescriptionTranslationSummary() }
-		let config = AppSettings.currentLLMConfig()
-		var summary = DescriptionTranslationSummary()
-		await translateSkillDescription(at: index, locale: locale, config: config, summary: &summary)
-		return summary
-	}
-
-	private func translateSkillDescription(
-		at index: Array<Skill>.Index,
-		locale: Locale,
-		config: LLMConfig,
-		summary: inout DescriptionTranslationSummary
-	) async {
-		guard skills[index].localizedDescription == nil else {
-			summary.recordSkip(.alreadyTranslated)
-			return
-		}
-		guard !skills[index].baseDescription.isEmpty else {
-			summary.recordSkip(.missingBaseDescription)
-			return
-		}
-		let attempt = await descriptionLocalizer.translationAttempt(
-			skillID: skills[index].id,
-			baseDescription: skills[index].baseDescription,
-			baseDescriptionLocale: skills[index].baseDescriptionLocale,
-			locale: locale,
-			config: config
-		)
-		switch attempt {
-		case .translated(let translated):
-			skills[index].localizedDescription = translated == skills[index].baseDescription ? nil : translated
-			if skills[index].localizedDescription == nil {
-				summary.recordSkip(.unchanged)
-			} else {
-				summary.recordTranslation()
-			}
-		case .skipped(let reason):
-			summary.recordSkip(reason)
-		case .failed(let reason):
-			summary.recordFailure(reason)
-			logTranslationFailure(kind: "skill", skillID: skills[index].id, reason: reason)
-		}
-	}
-
-	private func translateMissingProjectDescriptions(locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		let config = AppSettings.currentLLMConfig()
-		var summary = DescriptionTranslationSummary()
-		for index in projectSkills.indices {
-			guard projectSkills[index].localizedDescription == nil else {
-				summary.recordSkip(.alreadyTranslated)
-				continue
-			}
-			guard !projectSkills[index].baseDescription.isEmpty else {
-				summary.recordSkip(.missingBaseDescription)
-				continue
-			}
-			let attempt = await descriptionLocalizer.translationAttempt(
-				skillID: projectSkills[index].id,
-				baseDescription: projectSkills[index].baseDescription,
-				baseDescriptionLocale: projectSkills[index].baseDescriptionLocale,
-				locale: locale,
-				config: config
-			)
-			switch attempt {
-			case .translated(let translated):
-				projectSkills[index].localizedDescription = translated == projectSkills[index].baseDescription ? nil : translated
-				if projectSkills[index].localizedDescription == nil {
-					summary.recordSkip(.unchanged)
-				} else {
-					summary.recordTranslation()
-				}
-			case .skipped(let reason):
-				summary.recordSkip(reason)
-			case .failed(let reason):
-				summary.recordFailure(reason)
-				logTranslationFailure(kind: "project", skillID: projectSkills[index].id, reason: reason)
-				return summary
-			}
-		}
-		return summary
-	}
-
-	private func translateMissingProjectDescription(id: String, locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		guard let index = projectSkills.firstIndex(where: { $0.id == id }) else { return DescriptionTranslationSummary() }
-		let config = AppSettings.currentLLMConfig()
-		var summary = DescriptionTranslationSummary()
-		await translateProjectDescription(at: index, locale: locale, config: config, summary: &summary)
-		return summary
-	}
-
-	private func translateProjectDescription(
-		at index: Array<Skill>.Index,
-		locale: Locale,
-		config: LLMConfig,
-		summary: inout DescriptionTranslationSummary
-	) async {
-		guard projectSkills[index].localizedDescription == nil else {
-			summary.recordSkip(.alreadyTranslated)
-			return
-		}
-		guard !projectSkills[index].baseDescription.isEmpty else {
-			summary.recordSkip(.missingBaseDescription)
-			return
-		}
-		let attempt = await descriptionLocalizer.translationAttempt(
-			skillID: projectSkills[index].id,
-			baseDescription: projectSkills[index].baseDescription,
-			baseDescriptionLocale: projectSkills[index].baseDescriptionLocale,
-			locale: locale,
-			config: config
-		)
-		switch attempt {
-		case .translated(let translated):
-			projectSkills[index].localizedDescription = translated == projectSkills[index].baseDescription ? nil : translated
-			if projectSkills[index].localizedDescription == nil {
-				summary.recordSkip(.unchanged)
-			} else {
-				summary.recordTranslation()
-			}
-		case .skipped(let reason):
-			summary.recordSkip(reason)
-		case .failed(let reason):
-			summary.recordFailure(reason)
-			logTranslationFailure(kind: "project", skillID: projectSkills[index].id, reason: reason)
-		}
-	}
-
-	private func logTranslationRunStart(locale: Locale, config: LLMConfig) {
-		translationDebugLogger(
-			"[DescriptionTranslation] start locale=\(locale.identifier) provider=\(config.provider.rawValue) model=\(config.model)"
-		)
-	}
-
-	private func logTranslationRunSummary(_ summary: DescriptionTranslationSummary) {
-		translationDebugLogger("[DescriptionTranslation] summary \(summary.toolbarText)")
-	}
-
-	private func logTranslationFailure(kind: String, skillID: String, reason: DescriptionTranslationFailureReason) {
-		translationDebugLogger(
-			"[DescriptionTranslation] failed kind=\(kind) id=\(skillID) reason=\(reason.summaryLabel)"
-		)
-	}
-
 	// MARK: - Collection mount status
 
 	func mountStatus(collectionID: UUID, agentID: String) -> MountStatus {
@@ -1229,38 +837,10 @@ final class SkillStore {
 	}
 }
 
-protocol DescriptionLocalizing: Actor {
-	func cachedTranslation(
-		skillID: String,
-		baseDescription: String,
-		baseDescriptionLocale: String,
-		locale: Locale
-	) async -> String?
-
-	func translationAttempt(
-		skillID: String,
-		baseDescription: String,
-		baseDescriptionLocale: String,
-		locale: Locale,
-		config: LLMConfig
-	) async -> DescriptionTranslationAttempt
-}
-
-actor DescriptionLocalizationService: DescriptionLocalizing {
-	private struct ProviderCooldownState {
-		let retryAfter: Date
-	}
-
-	private let llmService: LLMService
+actor DescriptionLocalizationService {
 	private let cache: DescriptionTranslationCache
-	private var inflight: [String: Task<DescriptionTranslationAttempt, Never>] = [:]
-	private var providerCooldowns: [String: ProviderCooldownState] = [:]
 
-	init(
-		llmService: LLMService = LLMService(),
-		cache: DescriptionTranslationCache = DescriptionTranslationCache()
-	) {
-		self.llmService = llmService
+	init(cache: DescriptionTranslationCache = DescriptionTranslationCache()) {
 		self.cache = cache
 	}
 
@@ -1271,7 +851,7 @@ actor DescriptionLocalizationService: DescriptionLocalizing {
 		locale: Locale = .autoupdatingCurrent
 	) async -> String? {
 		let targetLocale = AppSettings.currentDescriptionLocale(locale: locale)
-		guard shouldTranslate(baseDescriptionLocale: baseDescriptionLocale, targetLocale: targetLocale) else {
+		guard DescriptionLocale.shouldTranslate(sourceLocale: baseDescriptionLocale, targetLocale: targetLocale) else {
 			return nil
 		}
 		return await cache.translation(
@@ -1280,125 +860,6 @@ actor DescriptionLocalizationService: DescriptionLocalizing {
 			sourceLocale: baseDescriptionLocale,
 			targetLocale: targetLocale
 		)
-	}
-
-	func translationAttempt(
-		skillID: String,
-		baseDescription: String,
-		baseDescriptionLocale: String,
-		locale: Locale = .autoupdatingCurrent,
-		config: LLMConfig
-	) async -> DescriptionTranslationAttempt {
-		let targetLocale = AppSettings.currentDescriptionLocale(locale: locale)
-		guard shouldTranslate(baseDescriptionLocale: baseDescriptionLocale, targetLocale: targetLocale) else {
-			return .skipped(.samePrimaryLanguage)
-		}
-		if let failure = await preflightFailureReason(for: config) {
-			return .failed(failure)
-		}
-
-		let key = DescriptionTranslationCache.cacheKey(
-			skillID: skillID,
-			sourceText: baseDescription,
-			sourceLocale: baseDescriptionLocale,
-			targetLocale: targetLocale
-		)
-		if let cached = await cache.translation(
-			skillID: skillID,
-			sourceText: baseDescription,
-			sourceLocale: baseDescriptionLocale,
-			targetLocale: targetLocale
-		) {
-			return .translated(cached)
-		}
-		if let task = inflight[key] {
-			return await task.value
-		}
-
-		let task = Task<DescriptionTranslationAttempt, Never> {
-			do {
-				let translated = try await llmService.translateDescription(
-					baseDescription,
-					from: baseDescriptionLocale,
-					to: targetLocale,
-					config: config
-				)
-				let finalText = translated.isEmpty ? baseDescription : translated
-				await cache.store(
-					skillID: skillID,
-					sourceText: baseDescription,
-					sourceLocale: baseDescriptionLocale,
-					targetLocale: targetLocale,
-					translatedText: finalText
-				)
-				clearCooldown(for: config)
-				return .translated(finalText)
-			} catch {
-				registerFailure(for: config)
-				return .failed(Self.failureReason(for: error))
-			}
-		}
-		inflight[key] = task
-		let result = await task.value
-		inflight[key] = nil
-		return result
-	}
-
-	private func shouldTranslate(baseDescriptionLocale: String, targetLocale: String) -> Bool {
-		DescriptionLocale.shouldTranslate(sourceLocale: baseDescriptionLocale, targetLocale: targetLocale)
-	}
-
-	private func preflightFailureReason(for config: LLMConfig) async -> DescriptionTranslationFailureReason? {
-		guard config.provider == .ollama || config.provider == .lmStudio else {
-			return nil
-		}
-
-		let cooldownKey = providerCooldownKey(for: config)
-		let now = Date()
-		if let cooldown = providerCooldowns[cooldownKey], cooldown.retryAfter > now {
-			return .providerCooldown
-		}
-
-		let reachable = await llmService.isServiceReachable(config: config)
-		guard reachable else {
-			providerCooldowns[cooldownKey] = ProviderCooldownState(
-				retryAfter: now.addingTimeInterval(45)
-			)
-			return .serviceUnavailable
-		}
-
-		let modelAvailable = await llmService.isLocalModelAvailable(config: config)
-		if modelAvailable {
-			providerCooldowns[cooldownKey] = nil
-			return nil
-		}
-
-		providerCooldowns[cooldownKey] = ProviderCooldownState(
-			retryAfter: now.addingTimeInterval(45)
-		)
-		return .modelUnavailable
-	}
-
-	private static func failureReason(for error: Error) -> DescriptionTranslationFailureReason {
-		if let urlError = error as? URLError, urlError.code == .timedOut {
-			return .requestTimedOut
-		}
-		return .requestFailed
-	}
-
-	private func registerFailure(for config: LLMConfig) {
-		guard config.provider == .ollama || config.provider == .lmStudio else { return }
-		providerCooldowns[providerCooldownKey(for: config)] = ProviderCooldownState(
-			retryAfter: Date().addingTimeInterval(45)
-		)
-	}
-
-	private func clearCooldown(for config: LLMConfig) {
-		providerCooldowns[providerCooldownKey(for: config)] = nil
-	}
-
-	private func providerCooldownKey(for config: LLMConfig) -> String {
-		"\(config.provider.rawValue)|\(config.baseURL.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())"
 	}
 }
 

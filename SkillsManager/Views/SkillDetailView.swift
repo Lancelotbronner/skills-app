@@ -4,12 +4,10 @@ import MarkdownView
 
 struct SkillDetailView: View {
 	let skill: Skill?
-	var isTranslatingDescription = false
 	var onToggleStar: () -> Void = {}
 	var onPromote: (Skill) async -> Void = { _ in }
 	var onInstallToAgent: (Skill, [String]) async -> Void = { _, _ in }
 	var onUpdate: (Skill) async -> Void = { _ in }
-	var onTranslate: (Skill) async -> Void = { _ in }
 	/// Opens the Import panel with this Skill selected. Shown only outside the library.
 	var onImportToLibrary: ((Skill) -> Void)? = nil
 	/// Where the selected Skill is in use, and the actions that change it.
@@ -23,13 +21,11 @@ struct SkillDetailView: View {
 			if let skill {
 				DetailContent(
 					skill: skill,
-					isTranslatingDescription: isTranslatingDescription,
 					onToggleStar: onToggleStar,
 					// Fire-and-forget tasks: errors surface via SkillStore.errorMessage, not thrown here.
 					onPromote: { Task { await onPromote(skill) } },
 					onInstallToAgent: { agentIDs in Task { await onInstallToAgent(skill, agentIDs) } },
 					onUpdate: { Task { await onUpdate(skill) } },
-					onTranslate: { Task { await onTranslate(skill) } },
 					onImportToLibrary: skill.storeRoot == .library ? nil : onImportToLibrary.map { action in { action(skill) } },
 					usage: usage,
 					onOpenCollection: onOpenCollection,
@@ -66,12 +62,10 @@ struct SkillUsage: Equatable {
 
 private struct DetailContent: View {
 	let skill: Skill
-	let isTranslatingDescription: Bool
 	let onToggleStar: () -> Void
 	let onPromote: () -> Void
 	let onInstallToAgent: ([String]) -> Void
 	let onUpdate: () -> Void
-	let onTranslate: () -> Void
 	var onImportToLibrary: (() -> Void)? = nil
 	var usage: SkillUsage = .empty
 	var onOpenCollection: (UUID) -> Void = { _ in }
@@ -218,14 +212,6 @@ private struct DetailContent: View {
 			)
 			openInEditorButton
 
-			if isTranslatingDescription {
-				HStack(spacing: 5) {
-					ProgressView().controlSize(.small)
-					Text("Translating")
-						.font(.caption)
-						.foregroundStyle(.secondary)
-				}
-			}
 
 			Menu {
 				if onAddToCollection != nil, let onImportToLibrary {
@@ -248,11 +234,6 @@ private struct DetailContent: View {
 						Label("Update", systemImage: "arrow.clockwise")
 					}
 				}
-				Button(action: onTranslate) {
-					Label("Translate Missing", systemImage: "globe")
-				}
-				.disabled(isTranslatingDescription || skill.baseDescription.isEmpty)
-
 				Button {
 					NSPasteboard.general.clearContents()
 					NSPasteboard.general.setString(skill.filePath.path, forType: .string)

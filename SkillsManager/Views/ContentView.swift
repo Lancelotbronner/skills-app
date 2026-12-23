@@ -576,24 +576,9 @@ struct ContentView: View {
 				refreshCollectionMountStatuses()
 				refreshProjectBindingOverview()
 			}
-			.onChange(of: descriptionLanguageMode) {
-				guard !usesUIStateMatrixFixture else { return }
-				Task {
-					await store.refreshLocalizedDescriptions(using: locale)
-				}
-			}
-			.onChange(of: manualDescriptionLocale) {
-				guard !usesUIStateMatrixFixture else { return }
-				Task {
-					await store.refreshLocalizedDescriptions(using: locale)
-				}
-			}
-			.onChange(of: locale.identifier) {
-				guard !usesUIStateMatrixFixture else { return }
-				Task {
-					await store.refreshLocalizedDescriptions(using: locale)
-				}
-			}
+
+
+
 			.alert("Error", isPresented: Binding(
 				get: { store.errorMessage != nil },
 				set: { if !$0 { store.errorMessage = nil } }
@@ -1067,7 +1052,6 @@ struct ContentView: View {
 		} else {
 			SkillDetailView(
 				skill: currentSelectedSkill,
-				isTranslatingDescription: store.isTranslatingDescriptions,
 				onToggleStar: {
 					guard let skill = currentSelectedSkill else { return }
 					toggleStar(for: skill)
@@ -1083,16 +1067,6 @@ struct ContentView: View {
 				onUpdate: { skill in
 					guard !usesUIStateMatrixFixture else { return }
 					await store.updateSkill(skill)
-				},
-				onTranslate: { skill in
-					guard !usesUIStateMatrixFixture else { return }
-					let scope: DescriptionTranslationScope
-					if case .projectLocal = skill.source {
-						scope = .projectSkill(id: skill.id)
-					} else {
-						scope = .skill(id: skill.id)
-					}
-					await store.translateDescriptions(using: locale, scope: scope)
 				},
 				onImportToLibrary: usesUIStateMatrixFixture ? nil : { skill in
 					pendingImport = ImportRequest(preselected: [skill.persistenceID])

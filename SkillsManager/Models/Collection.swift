@@ -1,15 +1,15 @@
 import Foundation
 import SwiftData
 
-// 分组:用户自定义的技能集合 + 装载意图(希望挂载到哪些 agent)。
-// 磁盘是挂载状态的真相;mountedAgentIDs 只记意图,供 reconcile 对比。
+// Collections are user-defined skill groups plus the agents they are intended to load in.
+// Disk state is authoritative; mountedAgentIDs records intent for reconciliation.
 @Model
 final class CollectionRecord {
 	@Attribute(.unique) var id: UUID
 	var name: String
 	var sortOrder: Int
 	var memberSkillIDs: [String]      // Skill.persistenceID; legacy skill.id reads remain compatible
-	var mountedAgentIDs: [String]     // AgentRegistry id(装载意图)
+	var mountedAgentIDs: [String]     // AgentRegistry ID (load intent)
 	/// Directory and plugin name under `~/.skills-manager/collections/`. Set once, never changed.
 	/// Empty only for rows from before 3.0 until the launch backfill runs.
 	var slug: String = ""

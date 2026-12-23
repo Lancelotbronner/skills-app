@@ -7,15 +7,15 @@ enum SkillContentHasher {
 	}
 }
 
-/// 安装完成后 canonical SKILL.md 的内容指纹,写入 manifest 供更新前漂移检测。
+/// Content fingerprint of the installed canonical SKILL.md, stored in the manifest for drift detection before updates.
 private func canonicalContentHash(_ canonical: URL) -> String? {
 	(try? String(contentsOf: canonical.appendingPathComponent("SKILL.md"), encoding: .utf8))
 		.map(SkillContentHasher.hash)
 }
 
 struct SkillLifecycleService: Sendable {
-	/// 供应链 pin:与 TUI 侧 DiscoverInstallService 保持一致,
-	/// 未固定版本的 npx 在包被接管时等于本机任意代码执行。
+	/// Supply-chain pin, kept in sync with the TUI DiscoverInstallService.
+	/// An unpinned npx package could execute arbitrary code if the package is compromised.
 	static let skillsCLIVersion = "1.5.20"
 
 	typealias NativeInstaller = @Sendable (
@@ -297,16 +297,16 @@ struct SkillLifecycleService: Sendable {
 		}
 	}
 
-	/// manifest 位于技能目录内、可被第三方内容自带,只信任 github.com 来源的 sourceURL;
-	/// 其余降级 .manual(无更新通道),阻断伪造 manifest 把 Update 变成任意仓库覆盖。
+	/// The manifest is inside the skill directory and may be supplied by third-party content; trust sourceURL only from github.com.
+	/// Treat all other sources as .manual (no update channel) to prevent a forged manifest from turning Update into arbitrary repository overwrite.
 	private static func trustedProvenance(_ manifest: ManagedSkillManifest?) -> SkillProvenance? {
 		guard let manifest else { return nil }
 		guard manifest.sourceURL.host?.lowercased() == "github.com" else { return .manual }
 		return manifest.provenance
 	}
 
-	/// 更新会用远端内容覆盖 canonical 副本;若本地内容与安装时的记录不一致,调用方须先取得用户确认。
-	/// manifest 缺 hash(旧安装)或内容读不到时视为无漂移——没有证据不阻断。
+	/// Updates overwrite the canonical copy with remote content; callers must get user confirmation when local content differs from the install record.
+	/// Treat a missing manifest hash (older installs) or unreadable content as no detected drift; do not block without evidence.
 	func hasLocalDrift(_ skill: Skill) -> Bool {
 		let canonical = skill.canonicalPath
 		?? root(for: skill).appendingPathComponent(SymlinkInstaller.sanitize(skill.name))

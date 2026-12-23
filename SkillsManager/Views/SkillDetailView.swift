@@ -104,7 +104,7 @@ private struct DetailContent: View {
 		}
 	}
 
-	// MARK: Header（藏书票式头卡）
+	// MARK: Header (bookplate-style card)
 
 	private var header: some View {
 		VStack(alignment: .leading, spacing: 0) {

@@ -1,8 +1,8 @@
 import SwiftUI
 
-// MARK: - 组详情
-// 头部:组名 + 成员数 + 各已检测 agent 的挂载开关(开 = symlink 进 agent,
-// 关 = 仅移除链接,技能留库)。成员列表复用 SkillListView。
+// MARK: - Collection details
+// Header: collection name, member count, and mount switches for detected agents (on = symlink into agent,
+// off = remove only the link and keep the skill in the library). The member list reuses SkillListView.
 
 struct CollectionDetailView: View {
 	let collection: CollectionRecord
@@ -44,7 +44,7 @@ struct CollectionDetailView: View {
 
 	private var hasResolvedMembers: Bool { !resolution.members.isEmpty }
 
-	/// 只显示已挂载的胶囊;其余 30+ 个 agent 收进「挂载到…」菜单,避免开关墙。
+	/// Show mounted agents as capsules; put the other 30+ agents in the “Mount to…” menu to avoid a wall of switches.
 	private var mountedAgents: [AgentDefinition] {
 		detectedAgents.filter { collection.mountedAgentIDs.contains($0.id) }
 	}
@@ -253,7 +253,7 @@ struct CollectionDetailView: View {
 	}
 }
 
-// MARK: - 成员 picker
+// MARK: - Member picker
 
 private struct MemberPicker: View {
 	let candidates: [Skill]

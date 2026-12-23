@@ -5,9 +5,9 @@ struct CollectionMountIntentEdge: Hashable, Sendable {
 	let agentID: String
 }
 
-/// 组成员 id 维护。新写入使用 Skill.persistenceID;读取兼容旧 skill.id。
-/// 仅兼容早期 Universal path-keyed 迁移: `universal:/path/to/review`
-/// 可重写到精确的 `universal:review`。其他旧 path/source id 保持缺失。
+/// Collection member ID maintenance. New writes use Skill.persistenceID; reads support legacy skill.id.
+/// Supports only the early Universal path-keyed migration: `universal:/path/to/review`.
+/// It can be rewritten to the exact `universal:review`. Other legacy path/source IDs remain unresolved.
 enum CollectionSupport {
 	struct Resolution: Equatable {
 		var members: [Skill]

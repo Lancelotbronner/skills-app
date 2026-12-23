@@ -1,9 +1,9 @@
 import SwiftUI
 
-// MARK: - 控制台(默认落地页)
-// 一进来只看到分组和当前挂载状态;大库退到侧栏 Library。卡片只列出
-// 「装载意图」内的 agent 行(组 × agent 才可能几十个,列全量 45 个 agent
-// 不现实),其余经「＋ 挂载到」菜单添加。
+// MARK: - Control Center (default landing page)
+// The landing page shows collections and their current mount state; the full library stays in the sidebar. Cards show only
+// agents with a load intent (a collection can target dozens of agents, so showing all 45
+// would be impractical). Add other agents from the “+ Mount to” menu.
 
 struct ControlCenterView: View {
 	let collections: [CollectionRecord]
@@ -79,7 +79,7 @@ struct ControlCenterView: View {
 							onDelete: { onDelete(collection, $0) }
 						)
 					}
-					// 虚线「新建分组」卡收尾(草图 §5.2)
+					// Finish with the dashed “New Collection” card (design §5.2).
 					Button { isNamingPresented = true } label: {
 						VStack(spacing: 8) {
 							Image(systemName: "plus").font(.title2)
@@ -123,7 +123,7 @@ struct ControlCenterView: View {
 	}
 }
 
-// MARK: - 分组卡片
+// MARK: - Collection card
 
 private struct CollectionCard: View {
 	let collection: CollectionRecord

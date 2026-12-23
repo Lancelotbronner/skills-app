@@ -174,8 +174,8 @@ enum SymlinkInstaller {
 		}
 	}
 
-	/// 被替换的 canonical 副本保留在这里(canonical 目录的隐藏兄弟目录),
-	/// 更新/重装永远不静默销毁旧内容。
+	/// Keep the replaced canonical copy here, in a hidden sibling of the canonical directory,
+	/// so updates and reinstalls never silently destroy old content.
 	static func historyDirectory(canonicalSkillsDirectory: URL) -> URL {
 		canonicalSkillsDirectory.deletingLastPathComponent()
 			.appendingPathComponent(".skills-manager-history")
@@ -195,7 +195,7 @@ enum SymlinkInstaller {
 			try fm.createDirectory(at: historyDir, withIntermediateDirectories: true)
 			try fm.moveItem(at: backup, to: dest)
 		} catch {
-			// 移动失败时备份仍以隐藏名留在 canonical 目录,内容不丢失
+			// If moving fails, the backup remains under a hidden name in the canonical directory, so no content is lost.
 		}
 	}
 

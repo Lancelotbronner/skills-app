@@ -1,11 +1,11 @@
 import Foundation
 
-/// Discover 条目与库内技能的对应关系。
-/// 同名不是充分证据:"Installed" 徽章与"从库中删除"都必须建立在 provenance 精确对应上,
-/// 否则用户手写的同名技能会被误标、误删。
+/// Relationship between a Discover entry and a library skill.
+/// Matching names alone is not enough: the Installed badge and library removal require exact provenance,
+/// or a user-created skill with the same name could be mislabeled or deleted.
 enum DiscoverLibraryMatch: Equatable, Sendable {
-	case installed(Skill)   // provenance(skillID + 仓库来源)与该条目对应
-	case sameNameOnly       // 仅名字相同:来源不同或来源未知,不得当作已安装
+	case installed(Skill)   // provenance (skillID + repository source) matches this entry
+	case sameNameOnly       // Same name only: source differs or is unknown, so do not treat it as installed
 	case none
 }
 
@@ -37,7 +37,7 @@ enum DiscoverLibraryMatcher {
 		|| installedRepo == entrySourceRepo
 	}
 
-	/// 归一成 "owner/repo"(小写、去 .git,忽略 scheme/query/fragment);非 GitHub owner/repo 返回 nil。
+	/// Normalize to lowercase "owner/repo", removing .git and ignoring the scheme, query, and fragment; return nil for non-GitHub repositories.
 	static func canonicalGitHubRepoIdentity(_ url: URL) -> String? {
 		guard url.host?.lowercased() == "github.com" else { return nil }
 		let parts = url.pathComponents.filter { $0 != "/" }

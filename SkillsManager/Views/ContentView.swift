@@ -571,7 +571,7 @@ struct ContentView: View {
 			}
 			.onChange(of: skillPlacementSignature) {
 				guard !usesUIStateMatrixFixture else { return }
-				// 文件 watcher 重扫 / ⌘R 后重算状态灯(如 link 被手动删掉 → 黄灯)
+				// Recompute status after a file-watcher rescan or ⌘R (for example, a manually deleted link turns the indicator amber).
 				reconcileCollectionMemberIDs()
 				refreshCollectionMountStatuses()
 				refreshProjectBindingOverview()
@@ -2557,7 +2557,7 @@ struct ContentView: View {
 		}
 	}
 
-	/// 挂载/卸载 组→agent:先执行磁盘操作,再更新装载意图,最后刷新扫描与状态灯。
+	/// Mount or unmount a collection on an agent: update disk first, then load intent, then refresh scans and status.
 	@discardableResult
 	private func setMounted(
 		collection: CollectionRecord,
@@ -2617,7 +2617,7 @@ struct ContentView: View {
 				}
 				store.recordMountReport(report, collectionID: collection.id, agentID: agentID)
 			} catch {
-				// 仅 agent skills 目录创建失败会抛出;逐技能错误已计入 report.skipped
+				// Only failure to create the agent skills directory throws; per-skill errors are in report.skipped.
 				store.errorMessage = error.localizedDescription
 				operationSucceeded = false
 			}
@@ -2665,8 +2665,8 @@ struct ContentView: View {
 			report.skipped.append(contentsOf: projectProtected.map {
 				.init(skillID: $0.persistenceID, reason: ActivationService.projectBindingReferenceReason)
 			})
-			// 有残留(如实体目录不删除)时保留挂载意图:状态灯持续黄灯并可"重新应用",
-			// 冲突不能伪装成卸载成功
+			// Keep the load intent when content remains (for example, a physical directory was not removed), so status stays amber and can be reapplied,
+			// and a conflict is not reported as a successful unmount.
 			if unmountReport.skipped.isEmpty && resolution.missingIDs.isEmpty {
 				collection.mountedAgentIDs.removeAll { $0 == agentID }
 			}
@@ -2677,7 +2677,7 @@ struct ContentView: View {
 		refreshCollectionMountStatuses()
 		Task {
 			await store.reloadSkills()
-			// 迁移会把 path-keyed id 变成 name-keyed id:重扫后按名重对成员 id
+			// Migration changes path-keyed IDs to name-keyed IDs; match member IDs by name after rescanning.
 			reconcileCollectionMemberIDs()
 			refreshCollectionMountStatuses()
 		}

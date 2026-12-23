@@ -1,14 +1,14 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Agent 主页(IA 重组 v1)
-// 侧边栏 Agents 从过滤器升级为目的地:每个 agent 一个主页——看懂它(检测状态、
-// skills 目录),打理它(skills 列表 + 冲突)。Skills 区完整复用 SkillListView
-// (搜索/星标/右键/批量)。
+// MARK: - Agent home (information architecture revision 1)
+// Agents in the sidebar are destinations instead of filters: each agent has a home showing its detection state,
+// skills directory, and skills list and conflicts. The Skills section reuses SkillListView
+// for search, starring, context menus, and batch actions.
 
-/// AgentHomeView 的纯逻辑,抽出来便于单元测试。
+/// Pure logic for AgentHomeView, extracted for unit testing.
 enum AgentHomeSupport {
-	/// 涉及某 agent 的冲突(该 agent 的目录里有分叉副本)。
+	/// Conflicts involving an agent, where divergent copies exist in its directory.
 	static func conflicts(involving agentName: String, from conflicts: [SkillConflict]) -> [SkillConflict] {
 		conflicts.filter { conflict in
 			conflict.instances.contains { $0.agents.contains(agentName) }
@@ -64,7 +64,7 @@ struct AgentHomeView: View {
 		.navigationTitle(agentName)
 	}
 
-	// MARK: 头部卡片
+	// MARK: Header card
 
 	private var headerCard: some View {
 		HStack(spacing: 10) {
@@ -111,7 +111,7 @@ struct AgentHomeView: View {
 		.paperCard()
 	}
 
-	// MARK: 冲突卡片
+	// MARK: Conflict card
 
 	private var conflictsCard: some View {
 		HStack(spacing: 10) {

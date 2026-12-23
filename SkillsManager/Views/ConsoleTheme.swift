@@ -1,70 +1,70 @@
 import AppKit
 import SwiftUI
 
-// MARK: - 控制台视觉基调（温润纸墨 · Warm Paper & Ink）
-// 暖石膏宣纸画布（Canvas）→ 浮起纯白卡片（Surface）→ 柔和暖灰内槽（Well），
-// 全局收口单一低饱和松石青强调色（#2B5F54 / #5BB8A3），消除默认电光蓝噪点。
+// MARK: - Console visual style (warm paper and ink)
+// Warm plaster-paper canvas → raised white cards → soft warm-gray wells,
+// with one muted teal accent (#2B5F54 / #5BB8A3) to replace the default bright blue.
 enum ConsoleTheme {
-	/// 页面暖纸画布底色：light #F4F2ED / dark #161513
+	/// Warm paper page background: light #F4F2ED / dark #161513
 	static let pageBackground = adaptive(light: 0xF4F2ED, dark: 0x161513)
-	/// 卡片表面：light #FFFFFF / dark #22211E
+	/// Card surface: light #FFFFFF / dark #22211E
 	static let cardBackground = adaptive(light: 0xFFFFFF, dark: 0x22211E)
-	/// 内嵌柔和凹槽 / 静默徽章底色：light #EFECE6 / dark #2B2925
+	/// Soft inset wells and quiet badge background: light #EFECE6 / dark #2B2925
 	static let wellBackground = adaptive(light: 0xEFECE6, dark: 0x2B2925)
-	/// 卡片发丝描边：light 暖墨 8.5% / dark 暖白 9%
+	/// Fine card border: warm ink at 8.5% in light mode / warm white at 9% in dark mode
 	static let cardBorder = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.isDark
 		? NSColor(hex: 0xF5F0E6).withAlphaComponent(0.09)
 		: NSColor(hex: 0x1C1917).withAlphaComponent(0.085)
 	})
-	/// 悬停态松青微描边
+	/// Subtle teal outline on hover
 	static let cardHoverBorder = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.isDark
 		? NSColor(hex: 0x5BB8A3).withAlphaComponent(0.30)
 		: NSColor(hex: 0x2B5F54).withAlphaComponent(0.28)
 	})
-	/// 极轻环境投影
+	/// Very subtle ambient shadow
 	static let cardShadow = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.isDark
 		? NSColor.black.withAlphaComponent(0.34)
 		: NSColor(hex: 0x1C1917).withAlphaComponent(0.06)
 	})
-	/// 唯一强调色（低饱和松石青）：light #2B5F54 / dark #5BB8A3
+	/// Single muted teal accent: light #2B5F54 / dark #5BB8A3
 	static let accent = adaptive(light: 0x2B5F54, dark: 0x5BB8A3)
-	/// 强调色浅底（徽章、铭牌、微光晕）
+	/// Soft accent background for badges, labels, and subtle glows
 	static let accentSoft = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.isDark
 		? NSColor(hex: 0x5BB8A3).withAlphaComponent(0.14)
 		: NSColor(hex: 0x2B5F54).withAlphaComponent(0.10)
 	})
-	/// 状态：正常 = 强调色
+	/// Status: healthy = accent color
 	static let statusOk = accent
-	/// 状态：未挂载/关闭：light #CBC7BE / dark #4E4B45
+	/// Status: unmounted or off: light #CBC7BE / dark #4E4B45
 	static let statusOff = adaptive(light: 0xCBC7BE, dark: 0x4E4B45)
-	/// 状态：与磁盘不一致（柔琥珀）：light #B45309 / dark #E5A038
+	/// Status: differs from disk (soft amber): light #B45309 / dark #E5A038
 	static let statusWarn = adaptive(light: 0xB45309, dark: 0xE5A038)
 	static let statusWarnSoft = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.isDark
 		? NSColor(hex: 0xE5A038).withAlphaComponent(0.14)
 		: NSColor(hex: 0xB45309).withAlphaComponent(0.10)
 	})
-	/// 收藏星标暖古金（替代高饱和纯黄）
+	/// Warm antique gold for the star (instead of saturated yellow)
 	static let starGold = adaptive(light: 0xA16207, dark: 0xEAB308)
 	static let starGoldSoft = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.isDark
 		? NSColor(hex: 0xEAB308).withAlphaComponent(0.14)
 		: NSColor(hex: 0xB47812).withAlphaComponent(0.11)
 	})
-	/// 柔和朱砂破坏色（替代刺眼纯红）
+	/// Soft cinnabar destructive color (instead of harsh red)
 	static let destructive = adaptive(light: 0xB42318, dark: 0xE06C65)
 
-	// MARK: 度量
+	// MARK: Metrics
 	static let cardPadding: CGFloat = 15
 	static let cardRadius: CGFloat = 11
 	static let mountRowHeight: CGFloat = 26
 	static let gridSpacing: CGFloat = 16
 
-	/// 自适应颜色：浅色/深色各一个 hex。
+	/// Adaptive color with one hex value for light and dark appearances.
 	private static func adaptive(light: UInt32, dark: UInt32) -> Color {
 		Color(nsColor: NSColor(name: nil) { appearance in
 			NSColor(hex: appearance.isDark ? dark : light)
@@ -89,7 +89,7 @@ private extension NSColor {
 	}
 }
 
-// MARK: - 宣纸微纹暖画布
+// MARK: - Warm paper canvas with subtle grain
 
 struct PaperCanvasBackground: View {
 	@Environment(\.colorScheme) private var colorScheme
@@ -106,7 +106,7 @@ struct PaperCanvasBackground: View {
 				startRadius: 20,
 				endRadius: 520
 			)
-			// 极淡确定性纸纤维微粒（一次光栅化缓存，零持续动画开销）
+			// Faint deterministic paper fibers, rasterized once and cached without ongoing animation cost
 			Canvas(opaque: false, rendersAsynchronously: true) { context, size in
 				let step: CGFloat = 24
 				let speckColor = colorScheme == .dark
@@ -134,7 +134,7 @@ struct PaperCanvasBackground: View {
 	}
 }
 
-// MARK: - 纸感卡片（含微阴影纵深与可选悬停微浮起）
+// MARK: - Paper card with subtle shadow depth and optional lift on hover
 
 private struct PaperCardModifier: ViewModifier {
 	let interactive: Bool
@@ -179,18 +179,18 @@ private struct PaperCardModifier: ViewModifier {
 }
 
 extension View {
-	/// 暖纸画布背景（含柔和松青天光与极淡纸纤维颗粒）。
+	/// Warm paper canvas background with soft teal light and faint paper grain.
 	func paperCanvas() -> some View {
 		background(PaperCanvasBackground())
 	}
 
-	/// 纸感浮起卡片：内边距 → 卡片表面 → 连续圆角 → 发丝描边 → 微投影（交互卡片支持悬停微浮起）。
+	/// Raised paper card: padding, surface, continuous corners, fine border, and subtle shadow; interactive cards can lift on hover.
 	func paperCard(interactive: Bool = false) -> some View {
 		modifier(PaperCardModifier(interactive: interactive))
 	}
 }
 
-// MARK: - 挂载状态珠（接通单次弹簧涟漪，静止零能耗）
+// MARK: - Mount status indicator (single spring ripple, no idle animation cost)
 
 struct MountStatusDot: View {
 	let status: MountStatus
@@ -242,7 +242,7 @@ struct MountStatusDot: View {
 	}
 }
 
-// MARK: - 活字铭牌徽标（原生配置 vs 符号链接）
+// MARK: - Letterpress label badge (native configuration vs symlink)
 
 struct RouteStampBadge: View {
 	let isNative: Bool
@@ -273,7 +273,7 @@ struct RouteStampBadge: View {
 	}
 }
 
-// MARK: - 藏书票顶缘微色带
+// MARK: - Bookplate top accent stripe
 
 struct BookplateTopRule: View {
 	var body: some View {
@@ -290,7 +290,7 @@ struct BookplateTopRule: View {
 	}
 }
 
-// MARK: - 丝滑复制微交互按钮（图标切换为松石青对勾）
+// MARK: - Smooth copy button interaction (icon changes to a teal checkmark)
 
 struct TactileCopyButton: View {
 	let label: String

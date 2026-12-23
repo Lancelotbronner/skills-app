@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 把某个技能加入分组的选择器;也可当场新建分组。
+/// Picker for adding a skill to a collection or creating a collection.
 struct CollectionPickerSheet: View {
 	let collections: [CollectionRecord]
 	let onPick: (CollectionRecord) -> Void

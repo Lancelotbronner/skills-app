@@ -1,9 +1,9 @@
 import SwiftUI
 import AppKit
 
-// MARK: - 跨 agent 冲突检测
-// 同名 skill 被独立安装到多个 agent(npx 逐 agent 复制)后,各副本可能各自漂移。
-// 本页列出内容已经分叉的副本,只读展示;收敛方式是重新安装以覆盖同步。
+// MARK: - Cross-agent conflict detection
+// Independently installing a same-named skill to multiple agents (npx copies per agent) can cause the copies to drift.
+// This page lists divergent copies read-only; reinstall to overwrite and synchronize them.
 
 struct ConflictsView: View {
 	let conflicts: [SkillConflict]

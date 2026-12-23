@@ -216,11 +216,11 @@ final class SkillStore {
 	var isTranslatingDescriptions = false
 	var lastTranslationSummary: DescriptionTranslationSummary?
 	var errorMessage: String?
-	/// 更新前发现本地副本被修改过、等待用户确认覆盖的技能。
+	/// Skills whose local copies changed before an update and need confirmation before overwrite.
 	var pendingUpdateOverwrite: Skill?
-	/// 挂载状态缓存:key 为内联的 "<collectionUUID>:<agentID>" 格式;由 refreshMountStatuses 重建。
+	/// Mount status cache, keyed by the inline "<collectionUUID>:<agentID>" format and rebuilt by refreshMountStatuses.
 	var mountStatuses: [String: MountStatus] = [:]
-	/// 最近一次挂载/卸载的逐技能结果,key 同 mountStatuses;在相关对象附近呈现,不进全局 Error。
+	/// Per-skill results from the latest mount or unmount, keyed like mountStatuses and shown near the related item rather than as a global error.
 	var mountReports: [String: MountReport] = [:]
 
 	// MARK: - Services
@@ -578,7 +578,7 @@ final class SkillStore {
 	}
 
 	func removeDiscoverSkillFromLibrary(_ skill: DiscoverSkill) async {
-		// 同名不是充分证据:只删 provenance 与该条目精确对应的技能,防止误删用户的同名技能
+		// A matching name is not enough: remove only a skill whose provenance exactly matches this entry, avoiding deletion of a user’s same-named skill.
 		guard case let .installed(installed) = DiscoverLibraryMatcher.match(entry: skill, in: skills) else { return }
 		await removeSkillFromLibrary(installed)
 	}
@@ -1188,7 +1188,7 @@ final class SkillStore {
 		mountReports["\(collectionID.uuidString):\(agentID)"] = report
 	}
 
-	/// 以磁盘为准重建所有「组 × agent」的状态灯数据。skills 刷新或分组变更后调用。
+	/// Rebuild status indicators for every collection-agent pair from disk. Call after a skill refresh or collection change.
 	/// `native` returns the status for a harness on the native route, or `nil` for Mount.
 	func refreshMountStatuses(
 		collections: [CollectionRecord],

@@ -8,8 +8,10 @@ final class CollectionRecord {
 	@Attribute(.unique) var id: UUID
 	var name: String
 	var sortOrder: Int
-	var memberSkillIDs: [String]      // Skill.persistenceID; legacy skill.id reads remain compatible
-	var mountedAgentIDs: [String]     // AgentRegistry ID (load intent)
+	// Skill.persistenceID; legacy skill.id reads remain compatible
+	var memberSkillIDs: [String]
+	// AgentRegistry ID (load intent)
+	var mountedAgentIDs: [String]
 	/// Directory and plugin name under `~/.skills-manager/collections/`. Set once, never changed.
 	/// Empty only for rows from before 3.0 until the launch backfill runs.
 	var slug: String = ""

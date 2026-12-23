@@ -1,9 +1,12 @@
 import Foundation
 
 enum MountStatus: String, Sendable {
-	case unmounted   // Intent is unmounted and no link exists on disk
-	case mounted     // Intent is mounted and all disk links are in place
-	case diverged    // Otherwise, intent and disk state differ or mounting is partial
+	// Intent is unmounted and no link exists on disk
+	case unmounted
+	// Intent is mounted and all disk links are in place
+	case mounted
+	// Otherwise, intent and disk state differ or mounting is partial
+	case diverged
 }
 
 struct MountReport: Equatable, Sendable {
@@ -217,7 +220,8 @@ enum ActivationService {
 			guard isLink(link, pointingTo: canonical, fm: fm) else {
 				throw ActivationError.conflict(link)
 			}
-			return // Already mounted; this operation is idempotent.
+			// Already mounted; this operation is idempotent.
+			return
 		}
 		try fm.createSymbolicLink(atPath: link.path, withDestinationPath: canonical.path)
 	}

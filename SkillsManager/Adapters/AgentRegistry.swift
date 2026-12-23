@@ -1,9 +1,12 @@
 import Foundation
 
 struct AgentDefinition: Sendable {
-	let id: String           // e.g. "cursor", "gemini-cli"
-	let displayName: String  // e.g. "Cursor", "Gemini CLI"
-	let icon: String         // SF Symbol name
+	// e.g. "cursor", "gemini-cli"
+	let id: String
+	// e.g. "Cursor", "Gemini CLI"
+	let displayName: String
+	// SF Symbol name
+	let icon: String
 	/// Absolute path to the agent's global skills directory.
 	let globalSkillsDir: URL
 	/// Path used to detect the agent. Relative paths are resolved from HOME.

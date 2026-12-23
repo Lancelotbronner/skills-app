@@ -212,7 +212,8 @@ struct ClaudeCodeNativeAdapter: NativeHarnessAdapter {
 				change.refusal = .changedExternally(file: file, keyPath: keyPath, expected: owned.writtenValue)
 				return change
 			case .none:
-				break // Already gone; only the ledger row and the install record remain.
+				// Already gone; only the ledger row and the install record remain.
+				break
 			}
 			change.ledgerDeletes = [owned.id]
 			// The app never runs `plugin install`, so normally there is no record and

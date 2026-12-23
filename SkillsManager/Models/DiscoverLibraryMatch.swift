@@ -4,8 +4,10 @@ import Foundation
 /// Matching names alone is not enough: the Installed badge and library removal require exact provenance,
 /// or a user-created skill with the same name could be mislabeled or deleted.
 enum DiscoverLibraryMatch: Equatable, Sendable {
-	case installed(Skill)   // provenance (skillID + repository source) matches this entry
-	case sameNameOnly       // Same name only: source differs or is unknown, so do not treat it as installed
+	// provenance (skillID + repository source) matches this entry
+	case installed(Skill)
+	// Same name only: source differs or is unknown, so do not treat it as installed
+	case sameNameOnly
 	case none
 }
 

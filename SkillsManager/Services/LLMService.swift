@@ -6,7 +6,8 @@ struct LLMConfig {
 	let provider: LLMProvider
 	let apiKey: String
 	let model: String
-	let baseURL: String  // used by Ollama / LM Studio
+	// used by Ollama / LM Studio
+	let baseURL: String
 }
 
 // MARK: - Service

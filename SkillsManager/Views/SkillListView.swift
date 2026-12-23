@@ -50,7 +50,8 @@ struct SearchFieldShortcut: ViewModifier {
 struct SkillListView: View {
 	let skills: [Skill]
 	let filter: SidebarFilter
-	var memberIDs: Set<String>? = nil  // Member allowlist when filter == .collection; nil means empty
+	// Member allowlist when filter == .collection; nil means empty
+	var memberIDs: Set<String>? = nil
 	@Binding var selectedSkill: Skill?
 	let onInstall: (Skill) async -> Void
 	let onUninstall: (Skill) async -> Void

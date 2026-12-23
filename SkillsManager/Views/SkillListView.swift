@@ -3,47 +3,28 @@ import AppKit
 
 /// Whether deleting a Skill needs the project cleanup preview. When it does, that preview is the
 /// only confirmation, so the list skips its own alert.
-private struct SkillDeletionNeedsPreviewKey: EnvironmentKey {
-	static let defaultValue: @MainActor (Skill) -> Bool = { _ in false }
-}
-
-/// Search text shared by every Skill list, so it survives moving between All Skills,
-/// a Collection and an agent.
-private struct SharedSkillSearchTextKey: EnvironmentKey {
-	static let defaultValue: Binding<String>? = nil
-}
-
 extension EnvironmentValues {
-	var skillDeletionNeedsPreview: @MainActor (Skill) -> Bool {
-		get { self[SkillDeletionNeedsPreviewKey.self] }
-		set { self[SkillDeletionNeedsPreviewKey.self] = newValue }
-	}
+	@Entry var skillDeletionNeedsPreview: @MainActor (Skill) -> Bool = { _ in false }
 
-	var sharedSkillSearchText: Binding<String>? {
-		get { self[SharedSkillSearchTextKey.self] }
-		set { self[SharedSkillSearchTextKey.self] = newValue }
-	}
+	/// Search text shared by every Skill list, so it survives moving between All Skills,
+	/// a Collection and an agent.
+	@Entry var sharedSkillSearchText: Binding<String>?
 }
 
-/// ⌘F puts the cursor in the toolbar search field. `searchFocused` needs macOS 15; on 14 the
-/// shortcut does nothing.
+/// ⌘F puts the cursor in the toolbar search field.
 struct SearchFieldShortcut: ViewModifier {
 	@FocusState private var isFocused: Bool
 
 	func body(content: Content) -> some View {
-		if #available(macOS 15.0, *) {
-			content
-				.searchFocused($isFocused)
-				.background {
-					Button("Find") { isFocused = true }
-						.keyboardShortcut("f", modifiers: .command)
-						.opacity(0)
-						.frame(width: 0, height: 0)
-						.accessibilityHidden(true)
-				}
-		} else {
-			content
-		}
+		content
+			.searchFocused($isFocused)
+			.background {
+				Button("Find") { isFocused = true }
+					.keyboardShortcut("f", modifiers: .command)
+					.opacity(0)
+					.frame(width: 0, height: 0)
+					.accessibilityHidden(true)
+			}
 	}
 }
 

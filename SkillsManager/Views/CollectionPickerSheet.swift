@@ -32,11 +32,11 @@ struct CollectionPickerSheet: View {
 				Button {
 					isNamingPresented = true
 				} label: {
-					Label("Create Collection…", systemImage: "plus")
+						Label("Create Preset…", systemImage: "plus")
 				}
 				.buttonStyle(.plain)
 			}
-			.navigationTitle("Add to Collection")
+			.navigationTitle("Add to Preset")
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
 					Button("Cancel") { dismiss() }
@@ -44,8 +44,8 @@ struct CollectionPickerSheet: View {
 			}
 		}
 		.frame(width: 360, height: 420)
-		.alert("Create Collection", isPresented: $isNamingPresented) {
-			TextField("Collection Name", text: $newName)
+		.alert("Create Preset", isPresented: $isNamingPresented) {
+			TextField("Preset Name", text: $newName)
 			Button("Create") {
 				onCreate(newName)
 				newName = ""
@@ -56,7 +56,7 @@ struct CollectionPickerSheet: View {
 	}
 }
 
-#Preview("Add to Collection") {
+#Preview("Add to Preset") {
 	CollectionPickerSheet(
 		collections: [CollectionRecord(name: "Web"), CollectionRecord(name: "SwiftUI")],
 		onPick: { _ in },

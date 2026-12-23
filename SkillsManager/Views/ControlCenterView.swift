@@ -17,16 +17,12 @@ struct ControlCenterView: View {
 	}
 	let onOpen: (CollectionRecord) -> Void
 	var onOpenPresets: () -> Void = {}
-	let onCreate: (String) -> Void
 	let onToggleAgent: (CollectionRecord, String, Bool) -> Void
 	let onReapply: (CollectionRecord, String) -> Void
 	let onRename: (CollectionRecord, String) -> Void
 	let onDelete: (CollectionRecord, _ unmountFirst: Bool) -> Void
 
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-	@State private var isNamingPresented = false
-	@State private var newName = ""
-	@State private var isCreateCardHovered = false
 
 	private var summaryText: String {
 		var skillMounts = 0
@@ -38,7 +34,7 @@ struct ControlCenterView: View {
 			}
 		}
 		return String.localizedStringWithFormat(
-			String(localized: "Collections: %lld · Mounted skills: %lld · Mounted agents: %lld"),
+			String(localized: "Presets: %lld · Mounted skills: %lld · Mounted agents: %lld"),
 			Int64(collections.count),
 			Int64(skillMounts),
 			Int64(agents.count)
@@ -48,13 +44,7 @@ struct ControlCenterView: View {
 	var body: some View {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 16) {
-				HStack {
-					Text("Dashboard").font(.title2).fontWeight(.semibold)
-					Spacer()
-					Button("＋ Create Collection") { isNamingPresented = true }
-						.buttonStyle(.borderedProminent)
-						.tint(ConsoleTheme.accent)
-				}
+				Text("Dashboard").font(.title2).fontWeight(.semibold)
 				Text(summaryText)
 					.font(.caption)
 					.monospacedDigit()
@@ -63,14 +53,14 @@ struct ControlCenterView: View {
 					.animation(reduceMotion ? nil : .snappy(duration: 0.24), value: summaryText)
 
 				LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-					DashboardStatCard(title: "Skills", value: "\(skills.count)", symbol: "books.vertical")
-					DashboardStatCard(title: "Enabled", value: "\(skills.filter { $0.installState == .installed }.count)", symbol: "checkmark.shield")
-					DashboardStatCard(title: "Active agents", value: "\(activeAgentCount)", symbol: "cpu")
-					DashboardStatCard(title: "Updates available", value: "—", symbol: "arrow.down.circle")
-					DashboardStatCard(title: "Collections", value: "\(collections.count)", symbol: "square.stack.3d.up")
-					DashboardStatCard(title: "Project bindings", value: "\(projectCount)", symbol: "folder")
-					DashboardStatCard(title: "Needs repair", value: "\(repairCount)", symbol: "exclamationmark.triangle")
-					DashboardStatCard(title: "Library size", value: "—", symbol: "internaldrive")
+					DashboardStatCard(title: "Skills", value: "\(skills.count)", symbol: "books.vertical", color: .indigo)
+					DashboardStatCard(title: "Enabled", value: "\(skills.filter { $0.installState == .installed }.count)", symbol: "checkmark.shield", color: .green)
+					DashboardStatCard(title: "Active agents", value: "\(activeAgentCount)", symbol: "cpu", color: .purple)
+					DashboardStatCard(title: "Updates available", value: "—", symbol: "arrow.down.circle", color: .orange)
+					DashboardStatCard(title: "Presets", value: "\(collections.count)", symbol: "square.stack.3d.up", color: .pink)
+					DashboardStatCard(title: "Project bindings", value: "\(projectCount)", symbol: "folder", color: .teal)
+					DashboardStatCard(title: "Needs repair", value: "\(repairCount)", symbol: "exclamationmark.triangle", color: .secondary)
+					DashboardStatCard(title: "Library size", value: "—", symbol: "internaldrive", color: .gray)
 				}
 
 				LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 12) {
@@ -99,7 +89,7 @@ struct ControlCenterView: View {
 					}
 				}
 
-				Text("Collections").font(.title3).fontWeight(.semibold)
+				Text("Presets").font(.title3).fontWeight(.semibold)
 
 				LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: ConsoleTheme.gridSpacing)], spacing: ConsoleTheme.gridSpacing) {
 					ForEach(collections, id: \.id) { collection in
@@ -119,47 +109,11 @@ struct ControlCenterView: View {
 							onDelete: { onDelete(collection, $0) }
 						)
 					}
-					// Finish with the dashed “New Collection” card (design §5.2).
-					Button { isNamingPresented = true } label: {
-						VStack(spacing: 8) {
-							Image(systemName: "plus").font(.title2)
-							Text("Create Collection").font(.callout)
-						}
-						.foregroundStyle(isCreateCardHovered ? ConsoleTheme.accent : Color.secondary)
-						.frame(maxWidth: .infinity, maxHeight: .infinity)
-						.frame(minHeight: 170)
-						.background(
-							RoundedRectangle(cornerRadius: ConsoleTheme.cardRadius, style: .continuous)
-								.fill(isCreateCardHovered ? ConsoleTheme.cardBackground.opacity(0.6) : .clear)
-						)
-						.overlay(
-							RoundedRectangle(cornerRadius: ConsoleTheme.cardRadius, style: .continuous)
-								.stroke(style: StrokeStyle(lineWidth: 1, dash: [6]))
-								.foregroundStyle(isCreateCardHovered ? ConsoleTheme.cardHoverBorder : Color.secondary.opacity(0.32))
-						)
-					}
-					.buttonStyle(.plain)
-					.onHover { hovering in
-						if reduceMotion {
-							isCreateCardHovered = hovering
-						} else {
-							withAnimation(.easeOut(duration: 0.16)) { isCreateCardHovered = hovering }
-						}
-					}
 				}
 			}
 			.padding(22)
 		}
-		.paperCanvas()
 		.navigationTitle("Dashboard")
-		.alert("Create Collection", isPresented: $isNamingPresented) {
-			TextField("Collection Name", text: $newName)
-			Button("Create") {
-				onCreate(newName)
-				newName = ""
-			}
-			Button("Cancel", role: .cancel) { newName = "" }
-		}
 	}
 
 	private var activeAgentCount: Int {
@@ -181,13 +135,15 @@ private struct DashboardStatCard: View {
 	let title: String
 	let value: String
 	let symbol: String
+	let color: Color
 
 	var body: some View {
 		HStack(spacing: 12) {
 			Image(systemName: symbol)
 				.font(.title3)
+				.foregroundStyle(color)
 				.frame(width: 40, height: 40)
-				.background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
+				.background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
 			VStack(alignment: .leading, spacing: 2) {
 				Text(value)
 					.font(.title2.weight(.semibold))
@@ -240,7 +196,6 @@ private struct DashboardPanel<Content: View>: View {
 		detectedAgents: AgentRegistry.installedAgents(),
 		statusFor: { _, _ in .mounted },
 		onOpen: { _ in },
-		onCreate: { _ in },
 		onToggleAgent: { _, _, _ in },
 		onReapply: { _, _ in },
 		onRename: { _, _ in },
@@ -325,7 +280,7 @@ private struct CollectionCard: View {
 					}
 					Divider()
 					// The deletion preview asks whether to remove the agent links too.
-					Button("Delete Collection…", role: .destructive) { onDelete(true) }
+					Button("Delete Preset…", role: .destructive) { onDelete(true) }
 				} label: {
 					Image(systemName: "ellipsis")
 						.frame(width: 24, height: 24)
@@ -384,8 +339,8 @@ private struct CollectionCard: View {
 						.font(.caption)
 						.foregroundStyle(.tertiary)
 						.help(missingCount > 0
-							  ? String(localized: "Cannot mount while Collection members are missing.")
-							  : String(localized: "An empty Collection has no mountable content."))
+								? String(localized: "Cannot mount while Preset skills are missing.")
+								: String(localized: "An empty Preset has no mountable content."))
 				} else {
 					Menu {
 						ForEach(unmountedAgents, id: \.id) { agent in
@@ -412,8 +367,8 @@ private struct CollectionCard: View {
 		.frame(minHeight: 174)
 		.contentShape(Rectangle())
 		.onTapGesture(perform: onOpen)
-		.alert("Rename Collection", isPresented: $isRenamePresented) {
-			TextField("Collection Name", text: $renameText)
+		.alert("Rename Preset", isPresented: $isRenamePresented) {
+			TextField("Preset Name", text: $renameText)
 			Button("Rename") { onRename(renameText) }
 			Button("Cancel", role: .cancel) {}
 		}

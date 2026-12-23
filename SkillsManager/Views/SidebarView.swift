@@ -29,17 +29,31 @@ struct SidebarView: View {
 		skills.filter { $0.compatibleAgents.contains(agent) }.count
 	}
 
+	private var addWorkspaceMenu: some View {
+		Menu {
+			Button("Add Project Folder…", action: onChooseProjectFolder)
+			Button("Scan for Projects…", action: onChooseProjectFolder)
+			Button("Link Agent Workspace…") { isLinkWorkspacePresented = true }
+		} label: {
+			Image(systemName: "plus")
+				.frame(width: 22, height: 22)
+		}
+		.menuStyle(.borderlessButton)
+		.accessibilityLabel("Add Workspace")
+		.help("Add Workspace")
+	}
+
 	var body: some View {
 		List(selection: $selectedFilter) {
 			Section {
 				SidebarRow(filter: .controlCenter, count: 0, selectedFilter: selectedFilter)
+				if !showsOnlyControlCenter {
+					SidebarRow(filter: .presets, count: 0, selectedFilter: selectedFilter)
+					SidebarRow(filter: .backup, count: 0, selectedFilter: selectedFilter)
+				}
 			}
 
 			if !showsOnlyControlCenter {
-					Section {
-						SidebarRow(filter: .presets, count: 0, selectedFilter: selectedFilter)
-						SidebarRow(filter: .backup, count: 0, selectedFilter: selectedFilter)
-					}
 				Section("Library") {
 					SidebarRow(filter: .discover, count: discoverableCount, selectedFilter: selectedFilter)
 					SidebarRow(filter: .all, count: allCount, selectedFilter: selectedFilter)
@@ -50,7 +64,7 @@ struct SidebarView: View {
 				}
 
 				if !collections.isEmpty {
-					Section("Collections") {
+					Section("Presets") {
 						ForEach(collections) { collection in
 							let isSelected = selectedFilter == .collection(collection.id, name: collection.name)
 							Label {
@@ -88,29 +102,21 @@ struct SidebarView: View {
 					}
 				}
 
-				if currentProjectURL != nil {
-					Section("Project") {
+				Section {
+					if currentProjectURL != nil {
 						SidebarRow(filter: .project, count: projectSkillCount, selectedFilter: selectedFilter)
 						SidebarRow(filter: .agentDocs, count: agentDocCount, selectedFilter: selectedFilter)
+					}
+				} header: {
+					HStack {
+						Text("Project")
+						Spacer()
+						addWorkspaceMenu
 					}
 				}
 			}
 		}
 		.listStyle(.sidebar)
-			.safeAreaInset(edge: .bottom) {
-				Menu {
-					Button("Add Project Folder…", action: onChooseProjectFolder)
-					Button("Scan for Projects…", action: onChooseProjectFolder)
-					Button("Link Agent Workspace…") { isLinkWorkspacePresented = true }
-				} label: {
-					Label("Add Workspace", systemImage: "plus")
-						.frame(maxWidth: .infinity, alignment: .leading)
-				}
-				.menuStyle(.borderlessButton)
-				.padding(.horizontal, 12)
-				.padding(.vertical, 8)
-				.background(.bar)
-			}
 		.navigationTitle("Skills")
 			.sheet(isPresented: $isLinkWorkspacePresented) {
 				LinkAgentWorkspacePlaceholder()

@@ -13,8 +13,6 @@ struct CollectionDetailView: View {
 	var isNativeRouteFor: (String) -> Bool = { _ in false }
 	var projectBindings: [ProjectBindingPresentation] = []
 	@Binding var selectedSkill: Skill?
-	var opensMemberPicker = false
-	var onMemberPickerOpened: () -> Void = {}
 	var onRename: (String) -> Void = { _ in }
 	var onDelete: () -> Void = {}
 	let onToggleAgent: (String, Bool) -> Void
@@ -87,7 +85,7 @@ struct CollectionDetailView: View {
 							isRenamePresented = true
 						}
 						Divider()
-						Button("Delete Collection…", role: .destructive, action: onDelete)
+						Button("Delete Preset…", role: .destructive, action: onDelete)
 					} label: {
 						Image(systemName: "ellipsis")
 					}
@@ -107,8 +105,8 @@ struct CollectionDetailView: View {
 								.font(.callout)
 								.foregroundStyle(.tertiary)
 								.help(missingCount > 0
-									  ? String(localized: "Cannot mount while Collection members are missing.")
-									  : String(localized: "An empty Collection has no mountable content."))
+								? String(localized: "Cannot mount while Preset skills are missing.")
+								: String(localized: "An empty Preset has no mountable content."))
 						} else {
 							Menu {
 								ForEach(unmountedAgents, id: \.id) { agent in
@@ -122,7 +120,7 @@ struct CollectionDetailView: View {
 						}
 					}
 				}
-				Text("Turning a switch on symlinks this Collection's skills into the agent; turning it off removes only the links and keeps the skills in the Library.")
+				Text("Turning a switch on symlinks this Preset's skills into the agent; turning it off removes only the links and keeps the skills in the Library.")
 					.font(.caption2)
 					.foregroundStyle(.secondary)
 			}
@@ -151,12 +149,12 @@ struct CollectionDetailView: View {
 			if !hasResolvedMembers {
 				ContentUnavailableView {
 					Label(missingCount > 0
-						  ? String(localized: "Missing Collection Members")
-						  : String(localized: "No Skills in This Collection"), systemImage: "tray")
+							? String(localized: "Missing Preset Skills")
+							: String(localized: "No Skills in This Preset"), systemImage: "tray")
 				} description: {
 					Text(missingCount > 0
-						 ? String(localized: "Add or restore skills before mounting this Collection to an agent.")
-						 : String(localized: "Add skills before mounting this Collection to an agent."))
+						 ? String(localized: "Add or restore skills before mounting this Preset to an agent.")
+						 : String(localized: "Add skills before mounting this Preset to an agent."))
 				} actions: {
 					Button("Add Skills") { isPickerPresented = true }
 				}
@@ -181,13 +179,8 @@ struct CollectionDetailView: View {
 				self.selectedSkill = nil
 			}
 		}
-		.onAppear {
-			guard opensMemberPicker else { return }
-			isPickerPresented = true
-			onMemberPickerOpened()
-		}
-		.alert("Rename Collection", isPresented: $isRenamePresented) {
-			TextField("Collection Name", text: $renameText)
+		.alert("Rename Preset", isPresented: $isRenamePresented) {
+			TextField("Preset Name", text: $renameText)
 			Button("Rename") { onRename(renameText) }
 			Button("Cancel", role: .cancel) {}
 		}

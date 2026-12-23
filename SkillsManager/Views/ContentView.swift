@@ -134,8 +134,6 @@ struct ContentView: View {
 	@State var selectedDiscoverSkillID: String? = nil
 	@State var pendingCollectionAdd: CollectionAddRequest? = nil
 	@State var pendingDetailRemoval: Skill? = nil
-	/// A Collection just created from Control Center: its detail opens with the Skill picker.
-	@State var memberPickerCollectionID: UUID? = nil
 	@State var skillSearchText = ""
 	@State var isNewAgentDocPresented = false
 	@State var isAgentDocTargetsPresented = false

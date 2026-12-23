@@ -78,13 +78,6 @@ extension ContentView {
 				},
 				onOpen: { selectedFilter = .collection($0.id, name: $0.name) },
 					onOpenPresets: { selectedFilter = .presets },
-				onCreate: { name in
-					// Open the new Collection with its Skill picker: the next step is always adding Skills.
-					if let record = createCollection(name: name) {
-						memberPickerCollectionID = record.id
-						selectedFilter = .collection(record.id, name: record.name)
-					}
-				},
 				onToggleAgent: { collection, agentID, mount in
 					requestSetMounted(collection: collection, agentID: agentID, mount: mount)
 				},
@@ -174,8 +167,6 @@ extension ContentView {
 					$0.collectionID == collection.id
 				},
 				selectedSkill: $selectedSkill,
-				opensMemberPicker: memberPickerCollectionID == collection.id,
-				onMemberPickerOpened: { memberPickerCollectionID = nil },
 				onRename: { name in renameCollection(collection, to: name) },
 				onDelete: { requestCollectionDeletion(collection, unmountFirst: true) },
 				onToggleAgent: { agentID, mount in

@@ -831,22 +831,6 @@ extension ContentView {
 		return FileManager.default.fileExists(atPath: target.path)
 	}
 
-	@discardableResult
-	func createCollection(name: String) -> CollectionRecord? {
-		let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-		guard !trimmed.isEmpty else { return nil }
-		let id = UUID()
-		let record = CollectionRecord(
-			id: id,
-			name: trimmed,
-			sortOrder: collectionRecords.count,
-			slug: CollectionSlug.unique(for: id, taken: Set(collectionRecords.map(\.slug)))
-		)
-		modelContext.insert(record)
-		refreshCollectionMountStatuses()
-		return record
-	}
-
 	func requestSetMounted(
 		collection: CollectionRecord,
 		agentID: String,

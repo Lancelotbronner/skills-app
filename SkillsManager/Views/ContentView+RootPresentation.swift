@@ -188,7 +188,8 @@ extension ContentView {
 				GlobalMountReaderImpactSheet(
 					preview: preview,
 					projectNames: projectNames,
-					onConfirm: { confirmGlobalMountReaderImpact(preview) }
+						onConfirm: { confirmGlobalMountReaderImpact(preview) },
+						onCancel: cancelPresetMountOperations
 				)
 			}
 			.sheet(item: $pendingImport) { request in
@@ -237,6 +238,7 @@ extension ContentView {
 						store.skills.first { $0.persistenceID == id || $0.id == id }?.name ?? id
 					},
 					onConfirm: { applyNativeChange(preview) },
+						onCancel: cancelPresetMountOperations,
 					onImportMembers: { ids in pendingImport = ImportRequest(preselected: Set(ids)) }
 				)
 			}

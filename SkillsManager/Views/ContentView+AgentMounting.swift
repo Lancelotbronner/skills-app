@@ -295,6 +295,7 @@ extension ContentView {
 	}
 
 	func applyNativeChange(_ preview: NativeCollectionService.Preview) {
+		pendingNativeChange = nil
 		guard let collection = collectionRecords.first(where: { $0.id == preview.collectionID }) else { return }
 		let members = CollectionSupport.resolveMemberIDs(collection.memberSkillIDs, skills: store.skills).members
 		guard let service = NativeCollectionService.live(harnessID: preview.harnessID, modelContext: modelContext) else { return }
@@ -313,6 +314,7 @@ extension ContentView {
 				store.errorMessage = error.localizedDescription
 			}
 			refreshCollectionMountStatuses()
+			processNextPresetMountOperation()
 		}
 	}
 

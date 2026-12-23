@@ -48,46 +48,283 @@ struct AllAgentsView: View {
 }
 
 struct PresetsView: View {
-    @State private var isCreatePresented = false
+	let presets: [CollectionRecord]
+	let skills: [Skill]
+	let agents: [AgentDefinition]
+	let onCreate: (String) -> Void
+	let onDuplicate: (CollectionRecord) -> Void
+	let onRename: (CollectionRecord, String) -> Void
+	let onDelete: (CollectionRecord) -> Void
+	let onAddSkills: (CollectionRecord, [String]) -> Void
+	let onRemoveSkill: (CollectionRecord, String) -> Void
+	let onToggleAgent: (CollectionRecord, String, Bool) -> Void
+	let onApply: (CollectionRecord, Bool) -> Void
+	let onDeactivate: (CollectionRecord) -> Void
 
-    var body: some View {
-        ContentUnavailableView {
-            Label("Presets", systemImage: "square.stack.3d.up")
-        } description: {
-            Text("Presets will bundle skills and agent deployment choices so you can switch workflows together.")
-        } actions: {
-            Button("New Preset…") { isCreatePresented = true }
-                .help("Preset storage and deployment are not connected yet.")
-        }
-        .navigationTitle("Presets")
-        .sheet(isPresented: $isCreatePresented) {
-            PresetSetupPlaceholder()
-        }
-    }
+	@State private var selectedPresetID: UUID?
+	@State private var isCreatePresented = false
+	@State private var isAddSkillsPresented = false
+	@State private var isRenamePresented = false
+	@State private var renameText = ""
+
+	private var selectedPreset: CollectionRecord? {
+		presets.first { $0.id == selectedPresetID } ?? presets.first
+	}
+
+	private var selectedSkills: [Skill] {
+		guard let selectedPreset else { return [] }
+		return CollectionSupport.resolveMemberIDs(selectedPreset.memberSkillIDs, skills: skills).members
+	}
+
+	var body: some View {
+		HStack(spacing: 0) {
+			List(selection: $selectedPresetID) {
+				ForEach(presets, id: \.id) { preset in
+					VStack(alignment: .leading, spacing: 3) {
+						Label(preset.name, systemImage: "square.stack.3d.up")
+						Text("\(preset.memberSkillIDs.count) skills · \(preset.mountedAgentIDs.count)/\(agents.count) agents")
+							.font(.caption)
+							.foregroundStyle(.secondary)
+					}
+					.tag(preset.id)
+				}
+			}
+			.listStyle(.sidebar)
+			.frame(minWidth: 210, idealWidth: 245, maxWidth: 300)
+
+			Divider()
+
+			Group {
+				if let selectedPreset {
+					presetDetail(selectedPreset)
+				} else {
+					ContentUnavailableView("No Presets", systemImage: "square.stack.3d.up", description: Text("Create a preset to bundle skills and choose the agents that should load them."))
+				}
+			}
+			.frame(maxWidth: .infinity, maxHeight: .infinity)
+		}
+		.navigationTitle("Presets")
+		.toolbar {
+			ToolbarItem(placement: .primaryAction) {
+				Button("New Preset", systemImage: "plus") { isCreatePresented = true }
+			}
+			if selectedPreset != nil {
+				ToolbarItem {
+					Button("Add Skills", systemImage: "plus.square.on.square") { isAddSkillsPresented = true }
+				}
+				ToolbarItem {
+					Menu {
+						Button("Rename…") {
+							guard let selectedPreset else { return }
+							renameText = selectedPreset.name
+							isRenamePresented = true
+						}
+						Button("Duplicate") {
+							if let selectedPreset { onDuplicate(selectedPreset) }
+						}
+						Divider()
+						Button("Delete…", role: .destructive) {
+							if let selectedPreset { onDelete(selectedPreset) }
+						}
+					} label: {
+						Label("Preset Actions", systemImage: "ellipsis")
+					}
+				}
+			}
+		}
+		.sheet(isPresented: $isCreatePresented) {
+			PresetNameSheet(title: "New Preset", actionTitle: "Create", initialName: "", onSave: onCreate)
+		}
+		.sheet(isPresented: $isRenamePresented) {
+			if let selectedPreset {
+				PresetNameSheet(title: "Rename Preset", actionTitle: "Save", initialName: renameText) {
+					onRename(selectedPreset, $0)
+				}
+			}
+		}
+		.sheet(isPresented: $isAddSkillsPresented) {
+			if let selectedPreset {
+				PresetSkillPicker(preset: selectedPreset, skills: skills) {
+					onAddSkills(selectedPreset, $0)
+				}
+			}
+		}
+		.onChange(of: presets.map(\.id)) { _, ids in
+			if let selectedPresetID, ids.contains(selectedPresetID) { return }
+			selectedPresetID = ids.first
+		}
+		.onAppear {
+			if selectedPresetID == nil { selectedPresetID = presets.first?.id }
+		}
+	}
+
+	@ViewBuilder
+	private func presetDetail(_ preset: CollectionRecord) -> some View {
+		ScrollView {
+			VStack(alignment: .leading, spacing: 20) {
+				HStack(spacing: 12) {
+					Image(systemName: "square.stack.3d.up.fill")
+						.font(.largeTitle)
+						.foregroundStyle(.tint)
+						.frame(width: 56, height: 56)
+						.background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+					VStack(alignment: .leading, spacing: 4) {
+						Text(preset.name).font(.title2.weight(.semibold))
+						Text("\(preset.mountedAgentIDs.count) of \(agents.count) agent deployments are active.")
+							.foregroundStyle(.secondary)
+					}
+					Spacer()
+					Button("Apply") { onApply(preset, false) }
+						.buttonStyle(.borderedProminent)
+					Button("Apply Exclusively") { onApply(preset, true) }
+					Button("Deactivate", role: .destructive) { onDeactivate(preset) }
+						.disabled(preset.mountedAgentIDs.isEmpty)
+				}
+
+				GroupBox {
+					VStack(alignment: .leading, spacing: 12) {
+						Text("Each checked agent loads this preset’s skills. Changes apply through the existing mount safety checks.")
+							.font(.callout)
+							.foregroundStyle(.secondary)
+						ForEach(agents, id: \.id) { agent in
+							Toggle(isOn: Binding(
+								get: { preset.mountedAgentIDs.contains(agent.id) },
+								set: { onToggleAgent(preset, agent.id, $0) }
+							)) {
+								Label(agent.displayName, systemImage: agent.icon)
+							}
+						}
+					}
+					.frame(maxWidth: .infinity, alignment: .leading)
+				} label: {
+					Label("Agents", systemImage: "cpu")
+				}
+
+				GroupBox {
+					if selectedSkills.isEmpty {
+						ContentUnavailableView("No Skills in This Preset", systemImage: "tray", description: Text("Add library skills to build this preset."))
+					} else {
+						ForEach(selectedSkills, id: \.persistenceID) { skill in
+							HStack {
+								VStack(alignment: .leading, spacing: 2) {
+									Text(skill.displayName).fontWeight(.medium)
+									Text(skill.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+								}
+								Spacer()
+								Button("Remove", systemImage: "minus.circle") {
+									onRemoveSkill(preset, skill.persistenceID)
+								}
+								.labelStyle(.iconOnly)
+								.buttonStyle(.borderless)
+								.help("Remove Skill from Preset")
+							}
+							.padding(.vertical, 4)
+							if skill.persistenceID != selectedSkills.last?.persistenceID { Divider() }
+						}
+					}
+				} label: {
+					Label("Skills · \(selectedSkills.count)", systemImage: "list.bullet")
+				}
+			}
+			.padding(24)
+			.frame(maxWidth: 940, alignment: .leading)
+			.frame(maxWidth: .infinity, alignment: .topLeading)
+		}
+	}
 }
 
-private struct PresetSetupPlaceholder: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
+private struct PresetNameSheet: View {
+	let title: String
+	let actionTitle: String
+	let initialName: String
+	let onSave: (String) -> Void
+	@Environment(\.dismiss) private var dismiss
+	@State private var name: String
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("New Preset").font(.title2.weight(.semibold))
-            TextField("Name", text: $name)
-                .textFieldStyle(.roundedBorder)
-            Text("Saving and applying presets are not connected yet.")
-                .foregroundStyle(.secondary)
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                Button("Create") {}
-                    .buttonStyle(.borderedProminent)
-                    .disabled(true)
-            }
-        }
-        .padding(22)
-        .frame(width: 420)
-    }
+	init(title: String, actionTitle: String, initialName: String, onSave: @escaping (String) -> Void) {
+		self.title = title
+		self.actionTitle = actionTitle
+		self.initialName = initialName
+		self.onSave = onSave
+		_name = State(initialValue: initialName)
+	}
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 16) {
+			Text(title).font(.title2.weight(.semibold))
+			TextField("Name", text: $name).textFieldStyle(.roundedBorder)
+			HStack {
+				Spacer()
+				Button("Cancel", role: .cancel) { dismiss() }
+				Button(actionTitle) {
+					onSave(name.trimmingCharacters(in: .whitespacesAndNewlines))
+					dismiss()
+				}
+				.buttonStyle(.borderedProminent)
+				.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+			}
+		}
+		.padding(22)
+		.frame(width: 440)
+	}
+}
+
+private struct PresetSkillPicker: View {
+	let preset: CollectionRecord
+	let skills: [Skill]
+	let onAdd: ([String]) -> Void
+	@Environment(\.dismiss) private var dismiss
+	@State private var selectedIDs: Set<String>
+	@State private var filter = ""
+
+	init(preset: CollectionRecord, skills: [Skill], onAdd: @escaping ([String]) -> Void) {
+		self.preset = preset
+		self.skills = skills
+		self.onAdd = onAdd
+		_selectedIDs = State(initialValue: [])
+	}
+
+	private var availableSkills: [Skill] {
+		let existing = Set(preset.memberSkillIDs)
+		return skills.filter { $0.storeRoot == .library && !existing.contains($0.persistenceID) && $0.displayName.localizedCaseInsensitiveContains(filter) }
+	}
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 12) {
+			Text("Add Skills to \(preset.name)").font(.title2.weight(.semibold))
+			TextField("Filter", text: $filter).textFieldStyle(.roundedBorder)
+			List(availableSkills, id: \.persistenceID) { skill in
+				HStack {
+					Toggle(isOn: Binding(
+						get: { selectedIDs.contains(skill.persistenceID) },
+						set: { isSelected in
+							if isSelected { selectedIDs.insert(skill.persistenceID) }
+							else { selectedIDs.remove(skill.persistenceID) }
+						}
+					)) { EmptyView() }
+						.labelsHidden()
+					Text(skill.displayName)
+					Spacer()
+					Text(skill.storeRoot?.displayName ?? "Imported").font(.caption).foregroundStyle(.secondary)
+				}
+			}
+			.listStyle(.inset)
+			HStack {
+				Button("Select All") { selectedIDs = Set(availableSkills.map(\.persistenceID)) }
+				Button("Clear") { selectedIDs.removeAll() }
+				Spacer()
+				Button("Cancel", role: .cancel) { dismiss() }
+				Button("Add \(selectedIDs.count)") {
+					onAdd(Array(selectedIDs))
+					dismiss()
+				}
+				.buttonStyle(.borderedProminent)
+				.disabled(selectedIDs.isEmpty)
+			}
+		}
+		.padding(20)
+		.frame(width: 620, height: 540)
+	}
 }
 
 struct BackupView: View {
@@ -145,12 +382,21 @@ struct BackupView: View {
 }
 
 #Preview("Presets") {
-	PresetsView()
+	PresetsView(
+		presets: [CollectionRecord(name: "Web", memberSkillIDs: Skill.mockSkills.prefix(3).map(\.persistenceID), mountedAgentIDs: ["codex"])],
+		skills: Skill.mockSkills,
+		agents: AgentRegistry.installedAgents(),
+		onCreate: { _ in },
+		onDuplicate: { _ in },
+		onRename: { _, _ in },
+		onDelete: { _ in },
+		onAddSkills: { _, _ in },
+		onRemoveSkill: { _, _ in },
+		onToggleAgent: { _, _, _ in },
+		onApply: { _, _ in },
+		onDeactivate: { _ in }
+	)
 	.frame(width: 900, height: 650)
-}
-
-#Preview("New Preset") {
-	PresetSetupPlaceholder()
 }
 
 #Preview("Backup") {

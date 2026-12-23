@@ -68,31 +68,35 @@ extension ContentView {
 				skills: store.skills,
 				detectedAgents: detectedAgents,
 				statusFor: { store.mountStatus(collectionID: $0.id, agentID: $1) },
-				mountReportFor: { store.mountReport(collectionID: $0.id, agentID: $1) },
-				isNativeRouteFor: { usesNativeRoute(collection: $0, agentID: $1) },
 				projectBindingSummaryFor: { collection in
 					ProjectBindingPresentationSupport.summary(
 						collectionID: collection.id,
 						presentations: projectBindingPresentations
 					)
 				},
-				onOpen: { selectedFilter = .collection($0.id, name: $0.name) },
-					onOpenPresets: { selectedFilter = .presets },
-				onToggleAgent: { collection, agentID, mount in
-					requestSetMounted(collection: collection, agentID: agentID, mount: mount)
-				},
-				onReapply: { collection, agentID in
-					requestSetMounted(collection: collection, agentID: agentID, mount: true)
-				},
-				onRename: { collection, name in renameCollection(collection, to: name) },
-				onDelete: { collection, unmountFirst in
-					requestCollectionDeletion(collection, unmountFirst: unmountFirst)
-				}
+				onOpenPresets: { selectedFilter = .presets }
 			)
 			} else if selectedFilter == .allAgents {
 				AllAgentsView(skills: store.skills, agents: detectedAgents) { selectedFilter = .agent($0) }
 			} else if selectedFilter == .presets {
-				PresetsView()
+				PresetsView(
+					presets: collectionRecords,
+					skills: store.skills,
+					agents: detectedAgents,
+					onCreate: { _ = createPreset(name: $0) },
+					onDuplicate: duplicatePreset,
+					onRename: { renameCollection($0, to: $1) },
+					onDelete: { requestCollectionDeletion($0, unmountFirst: true) },
+					onAddSkills: { preset, ids in
+						requestCollectionMemberChange(preset, desiredMemberSkillIDs: preset.memberSkillIDs + ids)
+					},
+					onRemoveSkill: { preset, id in
+						requestCollectionMemberChange(preset, desiredMemberSkillIDs: preset.memberSkillIDs.filter { $0 != id })
+					},
+					onToggleAgent: { requestSetMounted(collection: $0, agentID: $1, mount: $2) },
+					onApply: applyPreset,
+					onDeactivate: deactivatePreset
+				)
 			} else if selectedFilter == .backup {
 				BackupView()
 			} else if selectedFilter == .discover {

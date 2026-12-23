@@ -261,6 +261,7 @@ struct GlobalMountReaderImpactSheet: View {
 	let preview: GlobalMountReaderImpactPreview
 	let projectNames: [UUID: String]
 	let onConfirm: () -> Void
+	var onCancel: () -> Void = {}
 
 	private var projectIDs: [UUID] {
 		Array(Set(preview.readerOutcomeChanges.map(\.key.projectID))).sorted {
@@ -300,7 +301,10 @@ struct GlobalMountReaderImpactSheet: View {
 
 				Divider()
 				HStack {
-					Button("Cancel", role: .cancel) { dismiss() }
+					Button("Cancel", role: .cancel) {
+						onCancel()
+						dismiss()
+					}
 					Spacer()
 					Button(preview.desiredMounted ? String(localized: "Continue Mount") : String(localized: "Continue Unmount")) {
 						onConfirm()

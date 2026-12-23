@@ -8,6 +8,7 @@ struct NativeChangePreviewSheet: View {
 	let harnessName: String
 	let skillName: (String) -> String
 	let onConfirm: () -> Void
+	var onCancel: () -> Void = {}
 	/// Opens the Import panel with the blocked members selected.
 	var onImportMembers: (([String]) -> Void)? = nil
 
@@ -73,7 +74,10 @@ struct NativeChangePreviewSheet: View {
 
 				Divider()
 				HStack {
-					Button("Cancel", role: .cancel) { dismiss() }
+					Button("Cancel", role: .cancel) {
+						onCancel()
+						dismiss()
+					}
 					Spacer()
 					Button(preview.action == .enable ? String(localized: "Enable") : String(localized: "Disable")) {
 						onConfirm()

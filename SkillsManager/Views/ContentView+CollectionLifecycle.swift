@@ -5,6 +5,79 @@ import SwiftUI
 extension ContentView {
 	// MARK: - Collections
 
+	@discardableResult
+	func createPreset(name: String) -> CollectionRecord? {
+		let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+		guard !trimmed.isEmpty else { return nil }
+		let id = UUID()
+		let preset = CollectionRecord(
+			id: id,
+			name: trimmed,
+			sortOrder: collectionRecords.count,
+			slug: CollectionSlug.unique(for: id, taken: Set(collectionRecords.map(\.slug)))
+		)
+		modelContext.insert(preset)
+		refreshCollectionMountStatuses()
+		return preset
+	}
+
+	func duplicatePreset(_ preset: CollectionRecord) {
+		let id = UUID()
+		let copy = CollectionRecord(
+			id: id,
+			name: "\(preset.name) Copy",
+			sortOrder: collectionRecords.count,
+			memberSkillIDs: preset.memberSkillIDs,
+			slug: CollectionSlug.unique(for: id, taken: Set(collectionRecords.map(\.slug)))
+		)
+		modelContext.insert(copy)
+	}
+
+	func applyPreset(_ preset: CollectionRecord, exclusively: Bool) {
+		var operations: [PresetMountOperation] = []
+		if exclusively {
+			for other in collectionRecords where other.id != preset.id {
+				for agentID in other.mountedAgentIDs {
+					operations.append(PresetMountOperation(collectionID: other.id, agentID: agentID, mount: false))
+				}
+			}
+		}
+		for agentID in preset.mountedAgentIDs {
+			operations.append(PresetMountOperation(collectionID: preset.id, agentID: agentID, mount: true))
+		}
+		guard !operations.isEmpty else {
+			store.errorMessage = String(localized: "Choose at least one agent for this preset before applying it.")
+			return
+		}
+		presetMountOperations = operations
+		processNextPresetMountOperation()
+	}
+
+	func deactivatePreset(_ preset: CollectionRecord) {
+		presetMountOperations = preset.mountedAgentIDs.map {
+			PresetMountOperation(collectionID: preset.id, agentID: $0, mount: false)
+		}
+		processNextPresetMountOperation()
+	}
+
+	func cancelPresetMountOperations() {
+		presetMountOperations.removeAll()
+	}
+
+	func processNextPresetMountOperation() {
+		guard pendingGlobalMountReaderImpact == nil, pendingNativeChange == nil,
+			  let operation = presetMountOperations.first else { return }
+		presetMountOperations.removeFirst()
+		guard let preset = collectionRecords.first(where: { $0.id == operation.collectionID }) else {
+			processNextPresetMountOperation()
+			return
+		}
+		requestSetMounted(collection: preset, agentID: operation.agentID, mount: operation.mount)
+		if pendingGlobalMountReaderImpact == nil && pendingNativeChange == nil {
+			processNextPresetMountOperation()
+		}
+	}
+
 
 
 	func requestCollectionMemberChange(
@@ -936,6 +1009,7 @@ extension ContentView {
 				mount: preview.desiredMounted,
 				expectedReaderImpact: preview
 			)
+			processNextPresetMountOperation()
 		} catch {
 			store.errorMessage = error.localizedDescription
 		}

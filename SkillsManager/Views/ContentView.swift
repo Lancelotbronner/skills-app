@@ -145,6 +145,7 @@ struct ContentView: View {
 	@State var closedProjectPickerPurpose: ProjectPickerPurpose?
 	@State var pendingProjectLifecycle: PendingProjectLifecycleAction?
 	@State var pendingGlobalMountReaderImpact: GlobalMountReaderImpactPreview?
+	@State var presetMountOperations: [PresetMountOperation] = []
 	@State var pendingNativeChange: NativeCollectionService.Preview?
 	@State var pendingAgentSwitch: MountToNativeSwitch.Plan?
 	@State var pendingImport: ImportRequest?
@@ -430,6 +431,13 @@ struct ContentView: View {
 struct ImportRequest: Identifiable {
 	let id = UUID()
 	let preselected: Set<String>
+}
+
+struct PresetMountOperation: Identifiable {
+	let id = UUID()
+	let collectionID: UUID
+	let agentID: String
+	let mount: Bool
 }
 
 /// Skills waiting for the Collection picker: one from a row, several from a selection.

@@ -1,39 +1,6 @@
 import Foundation
 import NaturalLanguage
 
-enum LLMProvider: String, CaseIterable {
-	case claude      = "claude"
-	case openAI      = "openai"
-	case openRouter  = "openrouter"
-	case ollama      = "ollama"
-	case lmStudio    = "lmstudio"
-
-	var displayName: String {
-		switch self {
-		case .claude:     return "Claude API"
-		case .openAI:     return "OpenAI API"
-		case .openRouter: return "OpenRouter"
-		case .ollama:     return "Ollama"
-		case .lmStudio:   return "LM Studio"
-		}
-	}
-
-	var requiresApiKey: Bool {
-		switch self {
-		case .claude, .openAI, .openRouter: return true
-		case .ollama, .lmStudio:            return false
-		}
-	}
-
-	var defaultBaseURL: String {
-		switch self {
-		case .ollama:   return "http://127.0.0.1:11434"
-		case .lmStudio: return "http://127.0.0.1:1234"
-		default:        return ""
-		}
-	}
-}
-
 enum DescriptionLanguageMode: String, CaseIterable {
 	case system
 	case manual
@@ -275,47 +242,10 @@ enum DescriptionLocale {
 }
 
 enum AppSettings {
-	// NOTE: API keys are stored in the Keychain (see KeychainService); these are only
-	// the account names. Non-secret preferences stay in UserDefaults (@AppStorage).
-	static let claudeApiKeyKey      = "claudeApiKey"
-	static let claudeModelKey       = "claudeModel"
-	static let defaultModel         = "claude-haiku-4-5"
-
-	static let llmProviderKey       = "llmProvider"
-
-	static let openAIApiKeyKey      = "openAIApiKey"
-	static let openAIModelKey       = "openAIModel"
-	static let openAIBaseURLKey     = "openAIBaseURL"
-	static let defaultOpenAIModel   = "gpt-4o-mini"
-
-	static let openRouterApiKeyKey  = "openRouterApiKey"
-	static let openRouterModelKey   = "openRouterModel"
-	static let defaultOpenRouterModel = "openai/gpt-4o-mini"
-
-	static let ollamaBaseURLKey     = "ollamaBaseURL"
-	static let ollamaModelKey       = "ollamaModel"
-	static let defaultOllamaModel   = "llama3"
-
-	static let lmStudioBaseURLKey   = "lmStudioBaseURL"
-	static let lmStudioModelKey     = "lmStudioModel"
-	static let defaultLMStudioModel = "local-model"
-
 	static let descriptionLanguageModeKey = "descriptionLanguageMode"
 	static let manualDescriptionLocaleKey = "manualDescriptionLocale"
 
 	static let importedAgentFoldersKey = "importedAgentFolders"
-
-	/// One-time migration: move API keys previously stored in UserDefaults into the
-	/// Keychain, then remove the plaintext copies. Safe to call on every launch.
-	static func migrateApiKeysToKeychainIfNeeded(defaults: UserDefaults = .standard) {
-		for key in [claudeApiKeyKey, openAIApiKeyKey, openRouterApiKeyKey] {
-			guard let value = defaults.string(forKey: key), !value.isEmpty else { continue }
-			if KeychainService.string(forKey: key) == nil {
-				KeychainService.setString(value, forKey: key)
-			}
-			defaults.removeObject(forKey: key)
-		}
-	}
 
 	static func currentDescriptionLocale(defaults: UserDefaults = .standard, locale: Locale = .autoupdatingCurrent) -> String {
 		let mode = DescriptionLanguageMode(rawValue: defaults.string(forKey: descriptionLanguageModeKey) ?? "") ?? .system
@@ -342,47 +272,6 @@ enum AppSettings {
 		DescriptionLanguageOption(localeIdentifier: "de", label: "Deutsch"),
 		DescriptionLanguageOption(localeIdentifier: "es", label: "Español"),
 	]
-
-	static func currentLLMConfig(defaults: UserDefaults = .standard) -> LLMConfig {
-		let provider = LLMProvider(rawValue: defaults.string(forKey: llmProviderKey) ?? "") ?? .claude
-		switch provider {
-		case .claude:
-			return LLMConfig(
-				provider: .claude,
-				apiKey: KeychainService.string(forKey: claudeApiKeyKey) ?? "",
-				model: defaults.string(forKey: claudeModelKey) ?? defaultModel,
-				baseURL: ""
-			)
-		case .openAI:
-			return LLMConfig(
-				provider: .openAI,
-				apiKey: KeychainService.string(forKey: openAIApiKeyKey) ?? "",
-				model: defaults.string(forKey: openAIModelKey) ?? defaultOpenAIModel,
-				baseURL: defaults.string(forKey: openAIBaseURLKey) ?? ""
-			)
-		case .openRouter:
-			return LLMConfig(
-				provider: .openRouter,
-				apiKey: KeychainService.string(forKey: openRouterApiKeyKey) ?? "",
-				model: defaults.string(forKey: openRouterModelKey) ?? defaultOpenRouterModel,
-				baseURL: ""
-			)
-		case .ollama:
-			return LLMConfig(
-				provider: .ollama,
-				apiKey: "",
-				model: defaults.string(forKey: ollamaModelKey) ?? defaultOllamaModel,
-				baseURL: defaults.string(forKey: ollamaBaseURLKey) ?? LLMProvider.ollama.defaultBaseURL
-			)
-		case .lmStudio:
-			return LLMConfig(
-				provider: .lmStudio,
-				apiKey: "",
-				model: defaults.string(forKey: lmStudioModelKey) ?? defaultLMStudioModel,
-				baseURL: defaults.string(forKey: lmStudioBaseURLKey) ?? LLMProvider.lmStudio.defaultBaseURL
-			)
-		}
-	}
 
 	private static func normalizedLocaleIdentifier(_ identifier: String) -> String {
 		DescriptionLocale.normalizedIdentifier(identifier)

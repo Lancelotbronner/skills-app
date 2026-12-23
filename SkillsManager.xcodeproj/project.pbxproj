@@ -47,7 +47,6 @@
 				SkillsManagerTests/DiscoverLibraryMatchTests.swift,
 				SkillsManagerTests/EnvironmentAndNetworkingTests.swift,
 				SkillsManagerTests/GitExcludeServiceTests.swift,
-				SkillsManagerTests/KeychainServiceTests.swift,
 				SkillsManagerTests/LegacyMountMigrationTests.swift,
 				SkillsManagerTests/LibraryImportTests.swift,
 				SkillsManagerTests/LibraryRootTests.swift,

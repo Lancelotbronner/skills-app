@@ -2,11 +2,6 @@ import SwiftUI
 import SwiftData
 
 @main struct SkillsManagerApp: App {
-	init() {
-		if !Self.usesUIStateMatrixFixture {
-			AppSettings.migrateApiKeysToKeychainIfNeeded()
-		}
-	}
 
 	var sharedModelContainer: ModelContainer = {
 		let schema = SkillsManagerSchema.current

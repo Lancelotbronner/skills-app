@@ -55,3 +55,11 @@ struct CollectionPickerSheet: View {
 		}
 	}
 }
+
+#Preview("Add to Collection") {
+	CollectionPickerSheet(
+		collections: [CollectionRecord(name: "Web"), CollectionRecord(name: "SwiftUI")],
+		onPick: { _ in },
+		onCreate: { _ in }
+	)
+}

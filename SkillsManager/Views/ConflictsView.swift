@@ -31,6 +31,12 @@ struct ConflictsView: View {
 	}
 }
 
+#Preview("Conflicts · Empty") {
+	@Previewable @State var selected: SkillConflict? = nil
+	ConflictsView(conflicts: [], selectedConflict: $selected)
+	.frame(width: 800, height: 600)
+}
+
 private struct ConflictRow: View {
 	let conflict: SkillConflict
 

@@ -138,3 +138,22 @@ struct BackupView: View {
         .navigationTitle("Backup")
     }
 }
+
+#Preview("All Agents") {
+	AllAgentsView(skills: Skill.mockSkills, agents: AgentRegistry.installedAgents()) { _ in }
+	.frame(width: 900, height: 650)
+}
+
+#Preview("Presets") {
+	PresetsView()
+	.frame(width: 900, height: 650)
+}
+
+#Preview("New Preset") {
+	PresetSetupPlaceholder()
+}
+
+#Preview("Backup") {
+	BackupView()
+	.frame(width: 900, height: 720)
+}

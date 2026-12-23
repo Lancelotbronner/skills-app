@@ -138,3 +138,23 @@ struct AgentHomeView: View {
 		(path as NSString).abbreviatingWithTildeInPath
 	}
 }
+
+#Preview("Agent Home") {
+	@Previewable @State var selectedSkill: Skill? = nil
+	let previewSkills = Skill.mockSkills.map { skill in
+		var skill = skill
+		skill.compatibleAgents = ["Codex"]
+		return skill
+	}
+	AgentHomeView(
+		agentName: "Codex",
+		skills: previewSkills,
+		conflicts: [],
+		selectedSkill: $selectedSkill,
+		onInstall: { _ in },
+		onUninstall: { _ in },
+		onToggleStar: { _ in },
+		onShowConflicts: {}
+	)
+	.frame(width: 1100, height: 760)
+}

@@ -82,3 +82,9 @@ struct AgentMultiSelectList: View {
 		refreshToken = UUID()
 	}
 }
+
+#Preview("Agent Selection") {
+	@Previewable @State var selected: Set<String> = []
+	AgentMultiSelectList(selected: $selected)
+	.frame(width: 420, height: 480)
+}

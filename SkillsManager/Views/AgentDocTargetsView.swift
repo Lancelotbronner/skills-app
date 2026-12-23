@@ -144,3 +144,11 @@ struct AgentDocTargetsView: View {
 		}
 	}
 }
+
+#Preview("Agent Doc Targets") {
+	AgentDocTargetsView(
+		projectURL: URL(fileURLWithPath: "/tmp/PreviewProject"),
+		manifest: AgentDocsManifest(),
+		onSave: { _ in }
+	)
+}

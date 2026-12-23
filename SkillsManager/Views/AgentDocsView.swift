@@ -112,6 +112,24 @@ struct AgentDocsView: View {
 	}
 }
 
+#Preview("Agent Docs · No Project") {
+	@Previewable @State var selectedDoc: AgentDoc? = nil
+	AgentDocsView(
+		projectURL: nil,
+		docs: [],
+		statuses: [],
+		isLoading: false,
+		isSyncing: false,
+		selectedDoc: $selectedDoc,
+		onRefresh: {},
+		onSync: {},
+		onNew: {},
+		onTargets: {},
+		onOpen: { _ in }
+	)
+	.frame(width: 900, height: 650)
+}
+
 struct AgentDocDetailView: View {
 	let doc: AgentDoc?
 

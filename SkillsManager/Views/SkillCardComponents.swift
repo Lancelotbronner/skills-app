@@ -82,3 +82,14 @@ struct SkillCard<Badges: View, Actions: View>: View {
 		}
 	}
 }
+
+#Preview("Skill Card") {
+	SkillCard(title: "find-skills", description: "Discover and install skills for coding agents.") {
+		SkillMetaBadge(text: "Git")
+		SkillMetaBadge(text: "Installed", tint: .green)
+	} actions: {
+		Button("Open") {}
+			.buttonStyle(.bordered)
+	}
+	.frame(width: 320)
+}

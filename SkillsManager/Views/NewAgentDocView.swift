@@ -81,3 +81,7 @@ struct NewAgentDocView: View {
 		.padding()
 	}
 }
+
+#Preview("New Agent Doc") {
+	NewAgentDocView { _, _ in }
+}

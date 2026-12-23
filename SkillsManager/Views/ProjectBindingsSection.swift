@@ -499,6 +499,20 @@ struct ProjectBindingsSection: View {
 	}
 }
 
+#Preview("Project Bindings · Empty") {
+	ProjectBindingsSection(
+		context: .project,
+		bindings: [],
+		onReapply: { _ in },
+		onUnbind: { _ in },
+		onChangeGitExclude: { _, _ in },
+		onChooseProjectAgain: { _ in },
+		onTryAgain: { _ in },
+		onOpenPrivacySecurity: {}
+	)
+	.frame(width: 700)
+}
+
 func projectBindingSummaryText(_ summary: CollectionProjectBindingSummary) -> String {
 	String.localizedStringWithFormat(
 		String(localized: "%lld projects · %lld needs attention · %lld compatibility notes"),

@@ -253,6 +253,29 @@ struct CollectionDetailView: View {
 	}
 }
 
+#Preview("Collection Detail") {
+	@Previewable @State var selectedSkill: Skill? = nil
+	CollectionDetailView(
+		collection: CollectionRecord(
+			name: "Web",
+			memberSkillIDs: Skill.mockSkills.prefix(3).map(\.persistenceID),
+			mountedAgentIDs: ["codex"]
+		),
+		skills: Skill.mockSkills,
+		detectedAgents: AgentRegistry.installedAgents(),
+		statusFor: { _ in .mounted },
+		selectedSkill: $selectedSkill,
+		onToggleAgent: { _, _ in },
+		onReapply: { _ in },
+		onAddMembers: { _ in },
+		onRemoveMember: { _ in },
+		onInstall: { _ in },
+		onUninstall: { _ in },
+		onToggleStar: { _ in }
+	)
+	.frame(width: 1100, height: 760)
+}
+
 // MARK: - Member picker
 
 private struct MemberPicker: View {

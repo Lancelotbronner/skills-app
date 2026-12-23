@@ -52,3 +52,7 @@ struct InstallToAgentView: View {
 		.frame(width: 340, height: 420)
 	}
 }
+
+#Preview("Install to Agent") {
+	InstallToAgentView(skill: Skill.mockSkills[0]) { _ in }
+}

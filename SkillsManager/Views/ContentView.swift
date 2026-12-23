@@ -100,6 +100,12 @@ private struct PendingProjectBindingAccessRecovery: Identifiable {
 	let projectURL: URL
 }
 
+private struct DescriptionRefreshTrigger: Equatable {
+	let mode: String
+	let manualLocale: String
+	let localeIdentifier: String
+}
+
 struct ContentView: View {
 	@Environment(\.modelContext) private var modelContext
 	@Environment(\.locale) private var locale
@@ -111,6 +117,14 @@ struct ContentView: View {
 	@Query private var nativeHarnessSettings: [NativeHarnessSettingsRecord]
 	@AppStorage(AppSettings.descriptionLanguageModeKey) private var descriptionLanguageMode = DescriptionLanguageMode.system.rawValue
 	@AppStorage(AppSettings.manualDescriptionLocaleKey) private var manualDescriptionLocale = ""
+
+	private var descriptionRefreshTrigger: DescriptionRefreshTrigger {
+		DescriptionRefreshTrigger(
+			mode: descriptionLanguageMode,
+			manualLocale: manualDescriptionLocale,
+			localeIdentifier: locale.identifier
+		)
+	}
 
 	@State private var store = SkillStore()
 	@State private var selectedFilter: SidebarFilter = .controlCenter
@@ -544,6 +558,10 @@ struct ContentView: View {
 				await discover
 				store.startDiscoverDirectoryRefreshLoop()
 			}
+			.task(id: descriptionRefreshTrigger) {
+				guard !usesUIStateMatrixFixture else { return }
+				await store.refreshLocalizedDescriptions(using: locale)
+			}
 			.onChange(of: skillRecords) {
 				guard !usesUIStateMatrixFixture else { return }
 				store.merge(records: skillRecords)
@@ -568,18 +586,6 @@ struct ContentView: View {
 			}
 			.onChange(of: managedProjectLinkRecords) {
 				refreshProjectBindingOverview()
-			}
-			.onChange(of: descriptionLanguageMode) {
-				guard !usesUIStateMatrixFixture else { return }
-				Task { await store.refreshLocalizedDescriptions(using: locale) }
-			}
-			.onChange(of: manualDescriptionLocale) {
-				guard !usesUIStateMatrixFixture else { return }
-				Task { await store.refreshLocalizedDescriptions(using: locale) }
-			}
-			.onChange(of: locale.identifier) {
-				guard !usesUIStateMatrixFixture else { return }
-				Task { await store.refreshLocalizedDescriptions(using: locale) }
 			}
 			.onChange(of: skillPlacementSignature) {
 				guard !usesUIStateMatrixFixture else { return }

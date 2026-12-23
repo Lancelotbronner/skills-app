@@ -40,18 +40,7 @@ struct AgentHomeView: View {
 	}
 
 	var body: some View {
-		VStack(spacing: 0) {
-			VStack(alignment: .leading, spacing: 10) {
-				headerCard
-				if !agentConflicts.isEmpty {
-					conflictsCard
-				}
-			}
-			.padding(12)
-
-			Divider()
-
-			SkillListView(
+		SkillListView(
 				skills: skills,
 				filter: .agent(agentName),
 				selectedSkill: $selectedSkill,
@@ -60,78 +49,46 @@ struct AgentHomeView: View {
 				onMoveToTrash: onMoveToTrash,
 				onToggleStar: onToggleStar
 			)
-		}
 		.navigationTitle(agentName)
-	}
+		.navigationSubtitle(Text(toolbarSubtitle))
+		.toolbar {
+			ToolbarItemGroup(placement: .primaryAction) {
+				if !agentConflicts.isEmpty {
+					Button {
+						onShowConflicts()
+						} label: {
+						Label("\(agentConflicts.count) Conflicts", systemImage: "exclamationmark.triangle")
+					}
+					.help("View skill conflicts")
+				}
+				if let directory = skillsDirectory {
+					Button {
+						NSWorkspace.shared.activateFileViewerSelecting([directory])
+					} label: {
+						Label("Show Skills Folder", systemImage: "folder")
+					}
+					.help("Show skills directory in Finder")
 
-	// MARK: Header card
-
-	private var headerCard: some View {
-		HStack(spacing: 10) {
-			Image(systemName: definition?.icon ?? "cpu")
-				.font(.title2)
-				.foregroundStyle(.secondary)
-			VStack(alignment: .leading, spacing: 2) {
-				Text(agentName)
-					.font(.headline)
-				if let dir = definition.map({ AgentRegistry.resolvedSkillsDir(for: $0) }) {
-					Text(abbreviate(dir.path))
-						.font(.caption)
-						.foregroundStyle(.secondary)
-						.lineLimit(1)
-						.truncationMode(.middle)
-						.textSelection(.enabled)
+					Button {
+						NSPasteboard.general.clearContents()
+						NSPasteboard.general.setString(directory.path, forType: .string)
+					} label: {
+						Label("Copy Skills Path", systemImage: "doc.on.doc")
+					}
+					.help("Copy skills directory path")
 				}
-			}
-			Spacer()
-			SkillMetaBadge(
-				text: isDetected ? String(localized: "Detected") : String(localized: "Not Detected"),
-				tint: isDetected ? .green : .secondary
-			)
-			if let dir = definition.map({ AgentRegistry.resolvedSkillsDir(for: $0) }) {
-				Button {
-					NSWorkspace.shared.activateFileViewerSelecting([dir])
-				} label: {
-					Image(systemName: "folder")
-				}
-				.buttonStyle(.bordered)
-				.controlSize(.small)
-				.help("Show skills directory in Finder")
-				Button {
-					NSPasteboard.general.clearContents()
-					NSPasteboard.general.setString(dir.path, forType: .string)
-				} label: {
-					Image(systemName: "doc.on.doc")
-				}
-				.buttonStyle(.bordered)
-				.controlSize(.small)
-				.help("Copy skills directory path")
 			}
 		}
-		.paperCard()
 	}
 
-	// MARK: Conflict card
+	private var skillsDirectory: URL? {
+		definition.map { AgentRegistry.resolvedSkillsDir(for: $0) }
+	}
 
-	private var conflictsCard: some View {
-		HStack(spacing: 10) {
-			Image(systemName: "exclamationmark.triangle.fill")
-				.foregroundStyle(.orange)
-			VStack(alignment: .leading, spacing: 2) {
-				Text("\(agentConflicts.count) skill conflicts")
-					.font(.callout)
-					.fontWeight(.medium)
-				Text(agentConflicts.map(\.name).joined(separator: ", "))
-					.font(.caption)
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
-			}
-			Spacer()
-			Button("View", action: onShowConflicts)
-				.buttonStyle(.bordered)
-				.controlSize(.small)
-		}
-		.paperCard()
+	private var toolbarSubtitle: String {
+		let status = isDetected ? String(localized: "Detected") : String(localized: "Not Detected")
+		guard let skillsDirectory else { return status }
+		return "\(status) · \(abbreviate(skillsDirectory.path))"
 	}
 
 	private func abbreviate(_ path: String) -> String {

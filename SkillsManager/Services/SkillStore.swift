@@ -97,8 +97,6 @@ enum DescriptionTranslationScope: Equatable, Sendable {
 	case all
 	case skill(id: String)
 	case projectSkill(id: String)
-	case discoverSkill(id: String)
-	case loadedDiscoverDetails
 }
 
 struct DescriptionTranslationSummary: Equatable, Sendable {
@@ -237,9 +235,7 @@ final class SkillStore {
 	private let descriptionLocalizer: any DescriptionLocalizing
 	private let translationDebugLogger: TranslationDebugLogger
 	private var discoverRefreshLoopTask: Task<Void, Never>?
-	private var discoverHomeTranslationTask: Task<Void, Never>?
 	private var loadingDiscoverSkillDetails = Set<String>()
-	private var hasRequestedDescriptionTranslation = false
 	private let discoverDetailRefreshInterval: TimeInterval = 7 * 24 * 60 * 60
 	/// Last SwiftData records handed to `merge(records:)`; re-applied after every rescan.
 	private var persistedRecords: [SkillRecord] = []
@@ -297,9 +293,6 @@ final class SkillStore {
 			let merged = lifecycleService.annotate(Self.mergeScannedSkills(scanned))
 			skills = await localizeSkills(merged)
 			applyPersistedSkillState()
-			if hasRequestedDescriptionTranslation {
-				_ = await translateMissingSkillDescriptions()
-			}
 		} catch {
 			errorMessage = error.localizedDescription
 		}
@@ -410,7 +403,7 @@ final class SkillStore {
 
 		let cachedSnapshot = await discoverCache.directorySnapshot(category: discoverCategory)
 		if let cachedSnapshot {
-			await applyDiscoverDirectorySnapshot(cachedSnapshot, translateIfRequested: false)
+			await applyDiscoverDirectorySnapshot(cachedSnapshot)
 		}
 
 		do {
@@ -425,10 +418,8 @@ final class SkillStore {
 					skills: directory.skills,
 					total: directory.total,
 					updatedAt: Date()
-				),
-				translateIfRequested: true
+				)
 			)
-			startDiscoverHomeTranslationPrewarm()
 		} catch {
 			if cachedSnapshot == nil {
 				errorMessage = error.localizedDescription
@@ -443,9 +434,6 @@ final class SkillStore {
 		discoverSearchResults = []
 		discoverableSkillDetails = [:]
 		discoverableSkillTotal = 0
-		if category != .allTime {
-			cancelDiscoverHomeTranslationPrewarm()
-		}
 		await reloadDiscoverableSkillsDirectory()
 	}
 
@@ -513,58 +501,6 @@ final class SkillStore {
 				await self.refreshDiscoverableSkillsDirectory()
 			}
 		}
-	}
-
-	func startDiscoverHomeTranslationPrewarm(using locale: Locale = .autoupdatingCurrent) {
-		cancelDiscoverHomeTranslationPrewarm()
-		guard discoverCategory == .allTime, !discoverableSkills.isEmpty else { return }
-
-		discoverHomeTranslationTask = Task { [weak self] in
-			_ = await self?.translateDiscoverHomeSkills(using: locale)
-		}
-	}
-
-	func cancelDiscoverHomeTranslationPrewarm() {
-		discoverHomeTranslationTask?.cancel()
-		discoverHomeTranslationTask = nil
-	}
-
-	@discardableResult
-	func translateDiscoverHomeSkills(using locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		guard discoverCategory == .allTime, !discoverableSkills.isEmpty else {
-			return DescriptionTranslationSummary()
-		}
-		guard !isTranslatingDescriptions else {
-			return DescriptionTranslationSummary()
-		}
-
-		isTranslatingDescriptions = true
-		defer { isTranslatingDescriptions = false }
-
-		let entries = discoverableSkills
-		let config = AppSettings.currentLLMConfig()
-		logTranslationRunStart(locale: locale, config: config)
-		var summary = DescriptionTranslationSummary()
-
-		for entry in entries {
-			if Task.isCancelled { break }
-			await loadDiscoverSkillDetail(entry)
-			guard discoverableSkillDetails[entry.id] != nil else {
-				summary.recordDeferred(.summaryNotLoaded)
-				continue
-			}
-			await translateDiscoverDetailDescription(
-				key: entry.id,
-				locale: locale,
-				config: config,
-				summary: &summary
-			)
-			if summary.failed > 0 { break }
-		}
-
-		lastTranslationSummary = summary
-		logTranslationRunSummary(summary)
-		return summary
 	}
 
 	func loadDiscoverSkillDetail(_ skill: DiscoverSkill) async {
@@ -796,9 +732,6 @@ final class SkillStore {
 			ProjectScanner().scan(projectURL: projectURL)
 		}.value
 		projectSkills = await localizeSkills(results)
-		if hasRequestedDescriptionTranslation {
-			_ = await translateMissingProjectDescriptions()
-		}
 	}
 
 	func loadAgentDocs() async {
@@ -960,7 +893,6 @@ final class SkillStore {
 	) async {
 		guard !isTranslatingDescriptions else { return }
 
-		hasRequestedDescriptionTranslation = true
 		isTranslatingDescriptions = true
 		defer { isTranslatingDescriptions = false }
 
@@ -982,15 +914,10 @@ final class SkillStore {
 				logTranslationRunSummary(summary)
 				return
 			}
-			summary.formUnion(await translateMissingDiscoverDescriptions(locale: locale))
 		case .skill(let id):
 			summary.formUnion(await translateMissingSkillDescription(id: id, locale: locale))
 		case .projectSkill(let id):
 			summary.formUnion(await translateMissingProjectDescription(id: id, locale: locale))
-		case .discoverSkill(let id):
-			summary.formUnion(await translateMissingDiscoverDescription(id: id, locale: locale))
-		case .loadedDiscoverDetails:
-			summary.formUnion(await translateLoadedDiscoverDescriptions(locale: locale))
 		}
 		lastTranslationSummary = summary
 		logTranslationRunSummary(summary)
@@ -1005,20 +932,14 @@ final class SkillStore {
 			await discoverCache.storeDetail(detail)
 		}
 		discoverableSkillDetails[detail.id] = await localizeDiscoverSkill(detail, locale: locale)
-		guard hasRequestedDescriptionTranslation else { return }
-		await translateLoadedDiscoverDetail(detail.id, locale: locale)
 	}
 
 	private func applyDiscoverDirectorySnapshot(
 		_ snapshot: DiscoverDirectoryCache.Snapshot,
-		translateIfRequested: Bool
 	) async {
 		discoverableSkills = await localizeDiscoverSkills(snapshot.skills)
 		discoverableSkillTotal = snapshot.total
 		await mergeCachedDiscoverDetails()
-		if translateIfRequested, hasRequestedDescriptionTranslation {
-			_ = await translateMissingDiscoverDescriptions()
-		}
 	}
 
 	private func mergeCachedDiscoverDetails(locale: Locale = .autoupdatingCurrent) async {
@@ -1235,206 +1156,6 @@ final class SkillStore {
 			summary.recordFailure(reason)
 			logTranslationFailure(kind: "project", skillID: projectSkills[index].id, reason: reason)
 		}
-	}
-
-	private func translateMissingDiscoverDescriptions(locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		let config = AppSettings.currentLLMConfig()
-		var summary = DescriptionTranslationSummary()
-
-		for index in discoverableSkills.indices {
-			guard discoverableSkills[index].localizedDescription == nil else {
-				summary.recordSkip(.alreadyTranslated)
-				continue
-			}
-			guard let baseDescription = discoverableSkills[index].baseDescription, !baseDescription.isEmpty else {
-				if discoverableSkillDetails[discoverableSkills[index].id] == nil {
-					summary.recordDeferred(.summaryNotLoaded)
-				}
-				continue
-			}
-			let attempt = await descriptionLocalizer.translationAttempt(
-				skillID: discoverableSkills[index].id,
-				baseDescription: baseDescription,
-				baseDescriptionLocale: discoverableSkills[index].baseDescriptionLocale,
-				locale: locale,
-				config: config
-			)
-			switch attempt {
-			case .translated(let translated):
-				discoverableSkills[index].localizedDescription = translated == baseDescription ? nil : translated
-				if discoverableSkills[index].localizedDescription == nil {
-					summary.recordSkip(.unchanged)
-				} else {
-					summary.recordTranslation()
-				}
-			case .skipped(let reason):
-				summary.recordSkip(reason)
-			case .failed(let reason):
-				summary.recordFailure(reason)
-				logTranslationFailure(kind: "discover", skillID: discoverableSkills[index].id, reason: reason)
-				return summary
-			}
-		}
-
-		for key in discoverableSkillDetails.keys.sorted() {
-			guard var detail = discoverableSkillDetails[key] else { continue }
-			guard detail.localizedDescription == nil else {
-				summary.recordSkip(.alreadyTranslated)
-				continue
-			}
-			guard let baseDescription = detail.baseDescription, !baseDescription.isEmpty else {
-				summary.recordSkip(.missingBaseDescription)
-				continue
-			}
-			let attempt = await descriptionLocalizer.translationAttempt(
-				skillID: detail.id,
-				baseDescription: baseDescription,
-				baseDescriptionLocale: detail.baseDescriptionLocale,
-				locale: locale,
-				config: config
-			)
-			switch attempt {
-			case .translated(let translated):
-				detail.localizedDescription = translated == baseDescription ? nil : translated
-				discoverableSkillDetails[key] = detail
-				if detail.localizedDescription == nil {
-					summary.recordSkip(.unchanged)
-				} else {
-					summary.recordTranslation()
-				}
-			case .skipped(let reason):
-				summary.recordSkip(reason)
-			case .failed(let reason):
-				summary.recordFailure(reason)
-				logTranslationFailure(kind: "discover-detail", skillID: detail.id, reason: reason)
-				return summary
-			}
-		}
-		return summary
-	}
-
-	private func translateDiscoverListDescription(
-		at index: Array<DiscoverSkill>.Index,
-		locale: Locale,
-		config: LLMConfig,
-		summary: inout DescriptionTranslationSummary
-	) async {
-		guard discoverableSkills[index].localizedDescription == nil else {
-			summary.recordSkip(.alreadyTranslated)
-			return
-		}
-		guard let baseDescription = discoverableSkills[index].baseDescription, !baseDescription.isEmpty else {
-			if discoverableSkillDetails[discoverableSkills[index].id] == nil {
-				summary.recordDeferred(.summaryNotLoaded)
-			}
-			return
-		}
-		let attempt = await descriptionLocalizer.translationAttempt(
-			skillID: discoverableSkills[index].id,
-			baseDescription: baseDescription,
-			baseDescriptionLocale: discoverableSkills[index].baseDescriptionLocale,
-			locale: locale,
-			config: config
-		)
-		switch attempt {
-		case .translated(let translated):
-			discoverableSkills[index].localizedDescription = translated == baseDescription ? nil : translated
-			if discoverableSkills[index].localizedDescription == nil {
-				summary.recordSkip(.unchanged)
-			} else {
-				summary.recordTranslation()
-			}
-		case .skipped(let reason):
-			summary.recordSkip(reason)
-		case .failed(let reason):
-			summary.recordFailure(reason)
-			logTranslationFailure(kind: "discover", skillID: discoverableSkills[index].id, reason: reason)
-		}
-	}
-
-	private func translateMissingDiscoverDescription(id: String, locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		let config = AppSettings.currentLLMConfig()
-		var summary = DescriptionTranslationSummary()
-
-		if let key = discoverableSkillDetails.keys.first(where: { $0 == id }) {
-			await translateDiscoverDetailDescription(key: key, locale: locale, config: config, summary: &summary)
-			return summary
-		}
-
-		if let index = discoverableSkills.firstIndex(where: { $0.id == id }) {
-			await translateDiscoverListDescription(at: index, locale: locale, config: config, summary: &summary)
-		}
-		return summary
-	}
-
-	private func translateDiscoverDetailDescription(
-		key: String,
-		locale: Locale,
-		config: LLMConfig,
-		summary: inout DescriptionTranslationSummary
-	) async {
-		guard var detail = discoverableSkillDetails[key] else { return }
-		guard detail.localizedDescription == nil else {
-			summary.recordSkip(.alreadyTranslated)
-			return
-		}
-		guard let baseDescription = detail.baseDescription, !baseDescription.isEmpty else {
-			summary.recordSkip(.missingBaseDescription)
-			return
-		}
-		let attempt = await descriptionLocalizer.translationAttempt(
-			skillID: detail.id,
-			baseDescription: baseDescription,
-			baseDescriptionLocale: detail.baseDescriptionLocale,
-			locale: locale,
-			config: config
-		)
-		switch attempt {
-		case .translated(let translated):
-			detail.localizedDescription = translated == baseDescription ? nil : translated
-			discoverableSkillDetails[key] = detail
-			if detail.localizedDescription == nil {
-				summary.recordSkip(.unchanged)
-			} else {
-				summary.recordTranslation()
-			}
-		case .skipped(let reason):
-			summary.recordSkip(reason)
-		case .failed(let reason):
-			summary.recordFailure(reason)
-			logTranslationFailure(kind: "discover-detail", skillID: detail.id, reason: reason)
-		}
-	}
-
-	private func translateLoadedDiscoverDescriptions(locale: Locale = .autoupdatingCurrent) async -> DescriptionTranslationSummary {
-		let config = AppSettings.currentLLMConfig()
-		var summary = DescriptionTranslationSummary()
-		for key in discoverableSkillDetails.keys.sorted() {
-			await translateDiscoverDetailDescription(key: key, locale: locale, config: config, summary: &summary)
-			if summary.failed > 0 { return summary }
-		}
-		return summary
-	}
-
-	private func translateLoadedDiscoverDetail(_ skillID: String, locale: Locale = .autoupdatingCurrent) async {
-		guard var detail = discoverableSkillDetails[skillID] else { return }
-		guard detail.localizedDescription == nil else { return }
-		guard let baseDescription = detail.baseDescription, !baseDescription.isEmpty else { return }
-
-		let config = AppSettings.currentLLMConfig()
-		let attempt = await descriptionLocalizer.translationAttempt(
-			skillID: detail.id,
-			baseDescription: baseDescription,
-			baseDescriptionLocale: detail.baseDescriptionLocale,
-			locale: locale,
-			config: config
-		)
-		if case .failed(let reason) = attempt {
-			logTranslationFailure(kind: "discover-detail", skillID: detail.id, reason: reason)
-		}
-		guard case .translated(let translated) = attempt else { return }
-		detail.localizedDescription = translated == baseDescription ? nil : translated
-		discoverableSkillDetails[skillID] = detail
 	}
 
 	private func logTranslationRunStart(locale: Locale, config: LLMConfig) {

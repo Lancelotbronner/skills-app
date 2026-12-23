@@ -580,21 +580,18 @@ struct ContentView: View {
 				guard !usesUIStateMatrixFixture else { return }
 				Task {
 					await store.refreshLocalizedDescriptions(using: locale)
-					store.startDiscoverHomeTranslationPrewarm(using: locale)
 				}
 			}
 			.onChange(of: manualDescriptionLocale) {
 				guard !usesUIStateMatrixFixture else { return }
 				Task {
 					await store.refreshLocalizedDescriptions(using: locale)
-					store.startDiscoverHomeTranslationPrewarm(using: locale)
 				}
 			}
 			.onChange(of: locale.identifier) {
 				guard !usesUIStateMatrixFixture else { return }
 				Task {
 					await store.refreshLocalizedDescriptions(using: locale)
-					store.startDiscoverHomeTranslationPrewarm(using: locale)
 				}
 			}
 			.alert("Error", isPresented: Binding(
@@ -1061,7 +1058,7 @@ struct ContentView: View {
 				installActivities: store.orderedDiscoverInstallActivities(prioritizing: selectedDiscoverSkillID),
 				onLoadDetail: { entry in await store.loadDiscoverSkillDetail(entry) },
 				onInstall: { entry in await store.installDiscoverSkill(entry) },
-				onUninstall: { entry in requestDiscoverSkillDeletion(entry) },
+				onUninstall: { entry in requestDiscoverSkillDeletion(entry) }
 			)
 		} else if selectedFilter == .agentDocs {
 			AgentDocDetailView(doc: selectedAgentDoc)

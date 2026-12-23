@@ -115,22 +115,20 @@ struct SkillListView: View {
 		}
 	}
 
+	private var tableSelection: Binding<Set<Skill.ID>> {
+		Binding(
+			get: { Set(listSelection.map(\.id)) },
+			set: { ids in
+				listSelection = Set(visibleSkills.filter { ids.contains($0.id) })
+			}
+		)
+	}
+
 	var body: some View {
 		// Searched once per update instead of once per use below.
 		let visibleSkills = visibleSkills
 		let scopedSkills = scopedSkills
 		VStack(spacing: 0) {
-			SkillFilterBar(
-				query: $searchQuery,
-				resultCount: visibleSkills.count,
-				totalCount: scopedSkills.count,
-				sources: sourceOptions,
-					agents: agentOptions,
-					isGridView: $isGridView
-			)
-
-			Divider()
-
 			if visibleSkills.isEmpty {
 				if scopedSkills.isEmpty {
 					ContentUnavailableView(
@@ -170,13 +168,17 @@ struct SkillListView: View {
 								}
 								.padding(16)
 							}
-						} else {
-							List(selection: $listSelection) {
-								ForEach(visibleSkills) { skill in
-									row(for: skill)
+							} else {
+								if filter == .all {
+									libraryTable(visibleSkills)
+								} else {
+									List(selection: $listSelection) {
+									ForEach(visibleSkills) { skill in
+										row(for: skill)
+									}
 								}
-							}
-							.listStyle(.plain)
+								.listStyle(.plain)
+								}
 						}
 					}
 					.safeAreaInset(edge: .bottom, spacing: 0) {
@@ -207,8 +209,23 @@ struct SkillListView: View {
 			}
 		}
 		.navigationTitle(filter.title)
+		.navigationSubtitle(resultCountText(visible: visibleSkills.count, total: scopedSkills.count))
 		.frame(minWidth: 260)
 		.searchable(text: $searchQuery.text, prompt: "Search names, descriptions, tags, agents")
+		.toolbar {
+			ToolbarItem(placement: .navigation) {
+				filterMenu
+			}
+			ToolbarItem(placement: .principal) {
+				Picker("View", selection: $isGridView) {
+					Image(systemName: "square.grid.2x2").tag(true)
+					Image(systemName: "list.bullet").tag(false)
+				}
+				.pickerStyle(.segmented)
+				.labelsHidden()
+				.fixedSize()
+			}
+		}
 		.modifier(SearchFieldShortcut())
 		.onAppear {
 			isGridView = startsInGrid
@@ -249,6 +266,144 @@ struct SkillListView: View {
 		} message: { skill in
 			Text(skill.removalConfirmationMessage)
 		}
+	}
+
+	private var filterMenu: some View {
+		Menu {
+			Picker("Status", selection: $searchQuery.installState) {
+				Text("Any Status").tag(nil as InstallState?)
+				ForEach(InstallState.allCases, id: \.rawValue) { state in
+					Text(state.filterTitle).tag(state as InstallState?)
+				}
+			}
+
+			Picker("Source", selection: $searchQuery.source) {
+				Text("Any Source").tag(nil as String?)
+				ForEach(sourceOptions, id: \.self) { source in
+					Text(source).tag(source as String?)
+				}
+			}
+
+			Picker("Agent", selection: $searchQuery.agent) {
+				Text("Any Agent").tag(nil as String?)
+				ForEach(agentOptions, id: \.self) { agent in
+					Text(agent).tag(agent as String?)
+				}
+			}
+
+			Divider()
+			Toggle("Starred Only", isOn: $searchQuery.starredOnly)
+			if searchQuery.activeFilterCount > 0 {
+				Divider()
+				Button("Clear Filters") { searchQuery.clearFilters() }
+			}
+		} label: {
+			Label(
+				searchQuery.activeFilterCount == 0
+				? String(localized: "Filter")
+				: String(localized: "Filters (\(searchQuery.activeFilterCount))"),
+				systemImage: "line.3.horizontal.decrease.circle"
+			)
+		}
+		.menuStyle(.borderlessButton)
+		.help("Filter by status, source, agent, or starred state")
+	}
+
+	private func resultCountText(visible: Int, total: Int) -> String {
+		visible == total
+		? String(localized: "\(total) skills")
+		: String(localized: "\(visible) of \(total) skills")
+	}
+
+	private func libraryTable(_ skills: [Skill]) -> some View {
+		Table(skills, selection: tableSelection) {
+			TableColumn("Name") { skill in
+				HStack(spacing: 10) {
+					Image(systemName: skill.installState == .installed ? "checkmark.circle.fill" : "circle")
+						.foregroundStyle(skill.installState == .installed ? Color.green : Color.secondary)
+					VStack(alignment: .leading, spacing: 2) {
+						Text(skill.displayName).font(.body.weight(.medium)).lineLimit(1)
+						Text(skill.description).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+					}
+				}
+				.tag(skill.id)
+			}
+			.width(min: 300, ideal: 420)
+
+			TableColumn("Source") { skill in
+				Label(sourceLabel(for: skill), systemImage: sourceIcon(for: skill))
+					.font(.caption)
+					.padding(.horizontal, 8)
+					.padding(.vertical, 4)
+					.background(.quaternary, in: Capsule())
+			}
+			.width(min: 110, ideal: 140)
+
+			TableColumn("Tags") { skill in
+				Text(skill.tags.joined(separator: ", "))
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.lineLimit(1)
+			}
+			.width(min: 90, ideal: 150)
+
+			TableColumn("Deployed to") { skill in
+				HStack(spacing: 6) {
+					ForEach(skill.compatibleAgents, id: \.self) { agent in
+						Label(agent, systemImage: AgentRegistry.all.first { $0.displayName == agent }?.icon ?? "cpu")
+							.labelStyle(.iconOnly)
+							.help(agent)
+					}
+				}
+			}
+			.width(min: 110, ideal: 150)
+
+			TableColumn("Update") { skill in
+				Image(systemName: skill.installState == .installed ? "checkmark.circle" : "minus.circle")
+					.foregroundStyle(skill.installState == .installed ? Color.green : Color.secondary)
+					.help(skill.installState == .installed ? String(localized: "Up to date") : String(localized: "Not installed"))
+			}
+			.width(min: 75, ideal: 90)
+
+			TableColumn("Updated") { _ in
+				Text("—").foregroundStyle(.secondary)
+			}
+			.width(min: 90, ideal: 120)
+		}
+		.contextMenu(forSelectionType: Skill.ID.self) { ids in
+			if let skill = skills.first(where: { ids.contains($0.id) }) {
+				Button(skill.isStarred ? "Unstar" : "Star") { onToggleStar(skill) }
+				Button(
+					skill.installState == .installed ? skill.removalTitle : String(localized: "Install"),
+					role: skill.installState == .installed ? .destructive : nil
+				) {
+					if skill.installState == .installed {
+						requestRemoval(skill)
+					} else {
+						Task { await onInstall(skill) }
+					}
+				}
+			}
+		}
+		.tableStyle(.inset(alternatesRowBackgrounds: true))
+	}
+
+	private func sourceIcon(for skill: Skill) -> String {
+		if skill.provenance.sourceURL != nil { return "arrow.branch" }
+		if skill.storeRoot == .library { return "square.and.arrow.down" }
+		return switch skill.source {
+		case .local: skill.provenance.provider == .manual ? "square.and.arrow.down" : "arrow.branch"
+		case .openClaw: "pawprint"
+		case .plugin: "puzzlepiece"
+		case .symlinked: "link"
+		case .projectLocal: "folder"
+		}
+	}
+
+	private func sourceLabel(for skill: Skill) -> String {
+		if skill.provenance.sourceURL != nil { return String(localized: "Git") }
+		if skill.storeRoot == .library { return String(localized: "Imported") }
+		return SkillSearch.sourceName(for: skill)
 	}
 
 	private func requestRemoval(_ skill: Skill) {
@@ -294,84 +449,6 @@ struct SkillListView: View {
 
 	private func uninstallBatch(_ batch: [Skill]) async {
 		for skill in batch { await onUninstall(skill) }
-	}
-}
-
-// MARK: - Search and filters
-
-private struct SkillFilterBar: View {
-	@Binding var query: SkillSearchQuery
-	let resultCount: Int
-	let totalCount: Int
-	let sources: [String]
-	let agents: [String]
-	@Binding var isGridView: Bool
-
-	var body: some View {
-		HStack(spacing: 10) {
-			Menu {
-				Picker("Status", selection: $query.installState) {
-					Text("Any Status").tag(nil as InstallState?)
-					ForEach(InstallState.allCases, id: \.rawValue) { state in
-						Text(state.filterTitle).tag(state as InstallState?)
-					}
-				}
-
-				Picker("Source", selection: $query.source) {
-					Text("Any Source").tag(nil as String?)
-					ForEach(sources, id: \.self) { source in
-						Text(source).tag(source as String?)
-					}
-				}
-
-				Picker("Agent", selection: $query.agent) {
-					Text("Any Agent").tag(nil as String?)
-					ForEach(agents, id: \.self) { agent in
-						Text(agent).tag(agent as String?)
-					}
-				}
-
-				Divider()
-				Toggle("Starred Only", isOn: $query.starredOnly)
-
-				if query.activeFilterCount > 0 {
-					Divider()
-					Button("Clear Filters") { query.clearFilters() }
-				}
-			} label: {
-				Label(
-					query.activeFilterCount == 0 ? String(localized: "Filter") : String(localized: "Filters (\(query.activeFilterCount))"),
-					systemImage: "line.3.horizontal.decrease.circle"
-				)
-			}
-			.menuStyle(.borderlessButton)
-			.fixedSize()
-			.help("Filter by status, source, agent, or starred state")
-
-			Text(resultCount == totalCount ? String(localized: "\(totalCount) skills") : String(localized: "\(resultCount) of \(totalCount)"))
-				.font(.caption)
-				.foregroundStyle(.secondary)
-				.monospacedDigit()
-
-			Spacer(minLength: 8)
-			Picker("View", selection: $isGridView) {
-				Image(systemName: "square.grid.2x2").tag(true)
-				Image(systemName: "list.bullet").tag(false)
-			}
-			.pickerStyle(.segmented)
-			.labelsHidden()
-			.fixedSize()
-
-			if query.activeFilterCount > 0 {
-				Button("Clear") { query.clearFilters() }
-					.buttonStyle(.plain)
-					.foregroundStyle(.secondary)
-					.controlSize(.small)
-			}
-		}
-		.padding(.horizontal, 12)
-		.padding(.vertical, 7)
-		.background(Color(nsColor: .windowBackgroundColor))
 	}
 }
 

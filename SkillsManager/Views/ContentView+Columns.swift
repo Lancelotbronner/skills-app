@@ -15,29 +15,23 @@ extension ContentView {
 
 	@ViewBuilder
 	var splitView: some View {
-		if usesWorkspaceSplit {
-			NavigationSplitView(columnVisibility: $columnVisibility) {
-				sidebarColumn
-			} detail: {
-				if case .collection = selectedFilter {
-					primaryColumn
-						.inspector(isPresented: inspectorPresented) {
-							detailContent
-								.inspectorColumnWidth(min: 320, ideal: 380, max: 520)
-						}
-				} else {
-					primaryColumn
-				}
-			}
-		} else {
-			NavigationSplitView(columnVisibility: $columnVisibility) {
-				sidebarColumn
-			} content: {
-				// Wide enough for a row's badges (Translated, Installed, source, installs).
+		NavigationSplitView(columnVisibility: $columnVisibility) {
+			sidebarColumn
+		} detail: {
+			NavigationStack {
 				primaryColumn
-					.navigationSplitViewColumnWidth(min: 300, ideal: 340)
-			} detail: {
-				detailContent
+					.navigationDestination(item: $selectedSkill) { _ in
+						detailContent
+					}
+					.navigationDestination(item: $selectedDiscoverSkillID) { _ in
+						detailContent
+					}
+					.navigationDestination(item: $selectedAgentDoc) { _ in
+						detailContent
+					}
+					.navigationDestination(item: $selectedConflict) { _ in
+						detailContent
+					}
 			}
 		}
 	}
@@ -48,6 +42,10 @@ extension ContentView {
 				get: { selectedFilter },
 				set: { filter in
 					guard !usesUIStateMatrixFixture || filter == .controlCenter else { return }
+					selectedSkill = nil
+					selectedDiscoverSkillID = nil
+					selectedAgentDoc = nil
+					selectedConflict = nil
 					selectedFilter = filter
 				}
 			),
@@ -66,25 +64,25 @@ extension ContentView {
 					memberCount: $0.memberSkillIDs.count,
 					isMounted: !$0.mountedAgentIDs.isEmpty
 				)
-				},
+			},
 			projectWorkspaces: boundProjectRecords.map {
-					SidebarProject(
-						id: $0.id,
-						name: URL(fileURLWithPath: $0.path).lastPathComponent,
-						url: URL(fileURLWithPath: $0.path)
-					)
-					},
-				linkedAgents: linkedWorkspaceAgents,
+				SidebarProject(
+					id: $0.id,
+					name: URL(fileURLWithPath: $0.path).lastPathComponent,
+					url: URL(fileURLWithPath: $0.path)
+				)
+			},
+			linkedAgents: linkedWorkspaceAgents,
 			onOpenProjectWorkspace: { project in
 				Task {
 					await store.openProject(url: project.url)
 					selectedFilter = .project
 				}
 			},
-				onOpenLinkedAgent: { selectedFilter = .agent($0.displayName) },
-				onChooseProjectFolder: { projectPickerPurpose = .scan },
-				onScanProjects: { isProjectScanPresented = true },
-				onLinkAgentWorkspace: linkAgentWorkspace
+			onOpenLinkedAgent: { selectedFilter = .agent($0.displayName) },
+			onChooseProjectFolder: { projectPickerPurpose = .scan },
+			onScanProjects: { isProjectScanPresented = true },
+			onLinkAgentWorkspace: linkAgentWorkspace
 		)
 		.navigationSplitViewColumnWidth(min: 200, ideal: 220)
 	}
@@ -274,8 +272,9 @@ extension ContentView {
 				onUninstall: { skill in requestSkillDeletion(skill, useTrash: false) },
 				onMoveToTrash: { skill in requestSkillDeletion(skill, useTrash: true) },
 				onToggleStar: { skill in toggleStar(for: skill) },
-				onAddToCollection: { skill in pendingCollectionAdd = CollectionAddRequest(skills: [skill]) },
-				onAddSelectionToCollection: { skills in pendingCollectionAdd = CollectionAddRequest(skills: skills) }
+					onAddToCollection: { skill in pendingCollectionAdd = CollectionAddRequest(skills: [skill]) },
+					onAddSelectionToCollection: { skills in pendingCollectionAdd = CollectionAddRequest(skills: skills) },
+					startsInGrid: selectedFilter != .all
 			)
 		}
 	}

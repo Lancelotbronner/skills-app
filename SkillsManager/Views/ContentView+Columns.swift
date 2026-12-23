@@ -95,7 +95,9 @@ extension ContentView {
 				}
 			)
 		} else if selectedFilter == .discover {
-			DiscoverView(
+				InstallSkillsView(
+					onImportLocal: { pendingImport = ImportRequest(preselected: []) },
+					catalog: DiscoverView(
 				category: store.discoverCategory,
 				skills: resolvedDiscoverSkills,
 				totalCount: store.discoverableSkillTotal,
@@ -110,6 +112,7 @@ extension ContentView {
 				onInstall: { entry in await store.installDiscoverSkill(entry) },
 				onUninstall: { entry in requestDiscoverSkillDeletion(entry) },
 				onRefresh: { await store.refreshDiscoverableSkillsDirectory() },
+					)
 			)
 		} else if selectedFilter == .project {
 			ProjectSkillsView(

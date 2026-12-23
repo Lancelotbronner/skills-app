@@ -14,26 +14,15 @@ struct SidebarView: View {
 	var collections: [SidebarCollection] = []
 	var onChooseProjectFolder: () -> Void = {}
 
-	@State private var isAgentsExpanded = false
 	@State private var isLinkWorkspacePresented = false
 
 	// Precomputed counts to avoid inline filtering in the view body
 	private var allCount: Int { skills.count }
 	private var starredCount: Int { skills.filter { $0.isStarred }.count }
 
-	/// Union of: agents detected from registry + real agents appearing in skill metadata.
-	nonisolated static func resolvedAgentNames(
-		skills: [Skill],
-		detectedAgents: [AgentDefinition]
-	) -> [String] {
-		let fromSkills = Set(skills.flatMap(\.compatibleAgents)).subtracting(["Universal"])
-		let fromRegistry = Set(detectedAgents.map(\.displayName))
-		return fromSkills.union(fromRegistry).sorted()
-	}
-
-	private var agentNames: [String] {
+	private var installedAgents: [AgentDefinition] {
 		guard !showsOnlyControlCenter else { return [] }
-		return Self.resolvedAgentNames(skills: skills, detectedAgents: detectedAgents)
+		return detectedAgents.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
 	}
 
 	private func agentCount(for agent: String) -> Int {
@@ -48,7 +37,6 @@ struct SidebarView: View {
 
 			if !showsOnlyControlCenter {
 					Section {
-						SidebarRow(filter: .allAgents, count: agentNames.count, selectedFilter: selectedFilter)
 						SidebarRow(filter: .presets, count: 0, selectedFilter: selectedFilter)
 						SidebarRow(filter: .backup, count: 0, selectedFilter: selectedFilter)
 					}
@@ -88,26 +76,15 @@ struct SidebarView: View {
 					}
 				}
 
-				if !agentNames.isEmpty {
-					Section {
-						DisclosureGroup(isExpanded: $isAgentsExpanded) {
-							ForEach(agentNames, id: \.self) { agent in
-								SidebarRow(
-									filter: .agent(agent),
-									count: agentCount(for: agent),
-									selectedFilter: selectedFilter,
-									showsIcon: false
-								)
-							}
-						} label: {
-							Label {
-								Text("Agents")
-							} icon: {
-								Image(systemName: "cpu")
-									.foregroundStyle(.secondary)
-							}
-							.badge(agentNames.count)
-						}
+				Section("Agents") {
+					SidebarRow(filter: .allAgents, count: installedAgents.count, selectedFilter: selectedFilter)
+					ForEach(installedAgents, id: \.id) { agent in
+						SidebarRow(
+							filter: .agent(agent.displayName),
+							count: agentCount(for: agent.displayName),
+							selectedFilter: selectedFilter,
+							iconOverride: agent.icon
+						)
 					}
 				}
 
@@ -187,6 +164,7 @@ private struct SidebarRow: View {
 	let selectedFilter: SidebarFilter
 	var titleOverride: String? = nil
 	var showsIcon: Bool = true
+	var iconOverride: String? = nil
 
 	private var isSelected: Bool { selectedFilter == filter }
 
@@ -196,7 +174,7 @@ private struct SidebarRow: View {
 				Label {
 					Text(titleOverride ?? filter.title)
 				} icon: {
-					Image(systemName: filter.icon)
+					Image(systemName: iconOverride ?? filter.icon)
 						.foregroundStyle(isSelected ? ConsoleTheme.accent : Color.secondary)
 				}
 			} else {

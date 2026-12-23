@@ -13,7 +13,9 @@ struct SidebarView: View {
 	/// Collections in Control Center order, so one click opens any of them.
 	var collections: [SidebarCollection] = []
 	var projectWorkspaces: [SidebarProject] = []
+	var linkedAgents: [AgentDefinition] = []
 	var onOpenProjectWorkspace: (SidebarProject) -> Void = { _ in }
+	var onOpenLinkedAgent: (AgentDefinition) -> Void = { _ in }
 	var onChooseProjectFolder: () -> Void = {}
 	var onScanProjects: () -> Void = {}
 	var onLinkAgentWorkspace: (AgentDefinition) -> Void = { _ in }
@@ -106,7 +108,7 @@ struct SidebarView: View {
 					}
 				}
 
-				if !projectWorkspaces.isEmpty {
+				if !projectWorkspaces.isEmpty || !linkedAgents.isEmpty {
 					Section("Project Workspaces") {
 						ForEach(projectWorkspaces) { project in
 							Button {
@@ -116,8 +118,18 @@ struct SidebarView: View {
 									.lineLimit(1)
 							}
 							.buttonStyle(.plain)
-							.help(project.url.path)
-						}
+								.help(project.url.path)
+							}
+							ForEach(linkedAgents, id: \.id) { agent in
+								Button {
+									onOpenLinkedAgent(agent)
+								} label: {
+									Label(agent.displayName, systemImage: agent.icon)
+										.lineLimit(1)
+								}
+								.buttonStyle(.plain)
+								.help(AgentRegistry.resolvedSkillsDir(for: agent).path)
+							}
 					}
 				}
 

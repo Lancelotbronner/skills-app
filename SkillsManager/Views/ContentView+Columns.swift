@@ -1,6 +1,18 @@
 import SwiftUI
 
 extension ContentView {
+	var linkedWorkspaceAgents: [AgentDefinition] {
+		let ids = Set(linkedAgentWorkspaceIDs.split(separator: ",").map(String.init))
+		return detectedAgents.filter { ids.contains($0.id) }
+	}
+
+	func linkAgentWorkspace(_ agent: AgentDefinition) {
+		var ids = Set(linkedAgentWorkspaceIDs.split(separator: ",").map(String.init))
+		ids.insert(agent.id)
+		linkedAgentWorkspaceIDs = ids.sorted().joined(separator: ",")
+		selectedFilter = .agent(agent.displayName)
+	}
+
 	@ViewBuilder
 	var splitView: some View {
 		if usesWorkspaceSplit {
@@ -61,16 +73,18 @@ extension ContentView {
 						name: URL(fileURLWithPath: $0.path).lastPathComponent,
 						url: URL(fileURLWithPath: $0.path)
 					)
-				},
+					},
+				linkedAgents: linkedWorkspaceAgents,
 			onOpenProjectWorkspace: { project in
 				Task {
 					await store.openProject(url: project.url)
 					selectedFilter = .project
 				}
 			},
-			onChooseProjectFolder: { projectPickerPurpose = .scan },
-			onScanProjects: { isProjectScanPresented = true },
-			onLinkAgentWorkspace: { selectedFilter = .agent($0.displayName) }
+				onOpenLinkedAgent: { selectedFilter = .agent($0.displayName) },
+				onChooseProjectFolder: { projectPickerPurpose = .scan },
+				onScanProjects: { isProjectScanPresented = true },
+				onLinkAgentWorkspace: linkAgentWorkspace
 		)
 		.navigationSplitViewColumnWidth(min: 200, ideal: 220)
 	}

@@ -116,6 +116,7 @@ struct ContentView: View {
 	@Query var managedProjectLinkRecords: [ManagedProjectLinkRecord]
 	@Query var nativeHarnessSettings: [NativeHarnessSettingsRecord]
 	@AppStorage(AppSettings.descriptionLanguageModeKey) var descriptionLanguageMode = DescriptionLanguageMode.system.rawValue
+	@AppStorage("linkedAgentWorkspaceIDs") var linkedAgentWorkspaceIDs = ""
 	@AppStorage(AppSettings.manualDescriptionLocaleKey) var manualDescriptionLocale = ""
 
 	var descriptionRefreshTrigger: DescriptionRefreshTrigger {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Control Center (default landing page)
+// MARK: - Dashboard and collection management
 // The landing page shows collections and their current mount state; the full library stays in the sidebar. Cards show only
 // agents with a load intent (a collection can target dozens of agents, so showing all 45
 // would be impractical). Add other agents from the “+ Mount to” menu.
@@ -48,7 +48,7 @@ struct ControlCenterView: View {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 16) {
 				HStack {
-					Text("Control Center").font(.title2).fontWeight(.semibold)
+					Text("Dashboard").font(.title2).fontWeight(.semibold)
 					Spacer()
 					Button("＋ Create Collection") { isNamingPresented = true }
 						.buttonStyle(.borderedProminent)
@@ -60,6 +60,35 @@ struct ControlCenterView: View {
 					.foregroundStyle(.secondary)
 					.contentTransition(.numericText())
 					.animation(reduceMotion ? nil : .snappy(duration: 0.24), value: summaryText)
+
+				LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
+					DashboardStatCard(title: "Skills", value: "\(skills.count)", symbol: "books.vertical")
+					DashboardStatCard(title: "Enabled", value: "\(skills.filter { $0.installState == .installed }.count)", symbol: "checkmark.shield")
+					DashboardStatCard(title: "Active agents", value: "\(activeAgentCount)", symbol: "cpu")
+					DashboardStatCard(title: "Updates available", value: "—", symbol: "arrow.down.circle")
+					DashboardStatCard(title: "Collections", value: "\(collections.count)", symbol: "square.stack.3d.up")
+					DashboardStatCard(title: "Projects", value: "\(projectCount)", symbol: "folder")
+					DashboardStatCard(title: "Needs repair", value: "\(repairCount)", symbol: "exclamationmark.triangle")
+					DashboardStatCard(title: "Library size", value: "—", symbol: "internaldrive")
+				}
+
+				HStack(alignment: .top, spacing: 12) {
+					DashboardPanel(title: "Agents", symbol: "cpu") {
+						if detectedAgents.isEmpty {
+							Text("No agents detected").foregroundStyle(.secondary)
+						} else {
+							ForEach(detectedAgents, id: \.id) { agent in
+								Label(agent.displayName, systemImage: "checkmark.circle")
+							}
+						}
+					}
+					DashboardPanel(title: "Updates", symbol: "arrow.down.circle") {
+						Text("Update checks aren’t available yet.")
+							.foregroundStyle(.secondary)
+					}
+				}
+
+				Text("Collections").font(.title3).fontWeight(.semibold)
 
 				LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: ConsoleTheme.gridSpacing)], spacing: ConsoleTheme.gridSpacing) {
 					ForEach(collections, id: \.id) { collection in
@@ -111,7 +140,7 @@ struct ControlCenterView: View {
 			.padding(22)
 		}
 		.paperCanvas()
-		.navigationTitle("Control Center")
+		.navigationTitle("Dashboard")
 		.alert("Create Collection", isPresented: $isNamingPresented) {
 			TextField("Collection Name", text: $newName)
 			Button("Create") {
@@ -120,6 +149,59 @@ struct ControlCenterView: View {
 			}
 			Button("Cancel", role: .cancel) { newName = "" }
 		}
+	}
+
+	private var activeAgentCount: Int {
+		Set(collections.flatMap { collection in
+			collection.mountedAgentIDs.filter { statusFor(collection, $0) == .mounted }
+		}).count
+	}
+
+	private var projectCount: Int {
+		collections.reduce(0) { $0 + projectBindingSummaryFor($1).projectCount }
+	}
+
+	private var repairCount: Int {
+		collections.reduce(0) { $0 + projectBindingSummaryFor($1).needsAttentionProjectCount }
+	}
+}
+
+private struct DashboardStatCard: View {
+	let title: String
+	let value: String
+	let symbol: String
+
+	var body: some View {
+		LabeledContent(title) {
+			Label(value, systemImage: symbol)
+				.font(.title3.weight(.semibold))
+				.monospacedDigit()
+		}
+		.padding(12)
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+	}
+}
+
+private struct DashboardPanel<Content: View>: View {
+	let title: String
+	let symbol: String
+	let content: Content
+
+	init(title: String, symbol: String, @ViewBuilder content: () -> Content) {
+		self.title = title
+		self.symbol = symbol
+		self.content = content()
+	}
+
+	var body: some View {
+		GroupBox {
+			VStack(alignment: .leading, spacing: 8) { content }
+				.frame(maxWidth: .infinity, alignment: .leading)
+		} label: {
+			Label(title, systemImage: symbol)
+		}
+		.frame(maxWidth: .infinity, alignment: .leading)
 	}
 }
 

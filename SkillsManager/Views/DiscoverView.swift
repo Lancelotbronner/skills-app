@@ -169,7 +169,7 @@ struct DiscoverView: View {
 		}
 		.searchable(text: $searchText, prompt: "Search all skills.sh...")
 		.modifier(SearchFieldShortcut())
-		.navigationTitle("Discover")
+		.navigationTitle("Install Skills")
 		// Outside the List: an alert attached to a row never appears on macOS 27.
 		.alert(
 			"Remove “\(pendingRemoval?.name ?? "")” from Library?",

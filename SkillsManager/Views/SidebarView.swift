@@ -12,8 +12,10 @@ struct SidebarView: View {
 	var showsOnlyControlCenter = false
 	/// Collections in Control Center order, so one click opens any of them.
 	var collections: [SidebarCollection] = []
+	var onChooseProjectFolder: () -> Void = {}
 
 	@State private var isAgentsExpanded = false
+	@State private var isLinkWorkspacePresented = false
 
 	// Precomputed counts to avoid inline filtering in the view body
 	private var allCount: Int { skills.count }
@@ -118,7 +120,55 @@ struct SidebarView: View {
 			}
 		}
 		.listStyle(.sidebar)
+			.safeAreaInset(edge: .bottom) {
+				Menu {
+					Button("Add Project Folder…", action: onChooseProjectFolder)
+					Button("Scan for Projects…", action: onChooseProjectFolder)
+					Button("Link Agent Workspace…") { isLinkWorkspacePresented = true }
+				} label: {
+					Label("Add Workspace", systemImage: "plus")
+						.frame(maxWidth: .infinity, alignment: .leading)
+				}
+				.menuStyle(.borderlessButton)
+				.padding(.horizontal, 12)
+				.padding(.vertical, 8)
+				.background(.bar)
+			}
 		.navigationTitle("Skills")
+			.sheet(isPresented: $isLinkWorkspacePresented) {
+				LinkAgentWorkspacePlaceholder()
+			}
+	}
+}
+
+private struct LinkAgentWorkspacePlaceholder: View {
+	@Environment(\.dismiss) private var dismiss
+	@State private var selectedAgent: String?
+
+	private var agentNames: [String] { AgentRegistry.installedAgents().map(\.displayName) }
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 16) {
+			Text("Link an Agent Workspace").font(.title2.weight(.semibold))
+			Text("Treat an agent’s global skills folder like a workspace and review its skills here.")
+				.foregroundStyle(.secondary)
+			Picker("Agent", selection: $selectedAgent) {
+				Text("Choose…").tag(nil as String?)
+				ForEach(agentNames, id: \.self) { Text($0).tag($0 as String?) }
+			}
+			Text("Workspace linking is not connected yet.")
+				.font(.callout)
+				.foregroundStyle(.secondary)
+			HStack {
+				Spacer()
+				Button("Cancel", role: .cancel) { dismiss() }
+				Button("Link") {}
+					.buttonStyle(.borderedProminent)
+					.disabled(true)
+			}
+		}
+		.padding(22)
+		.frame(width: 460)
 	}
 }
 

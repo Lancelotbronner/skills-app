@@ -54,7 +54,8 @@ extension ContentView {
 					memberCount: $0.memberSkillIDs.count,
 					isMounted: !$0.mountedAgentIDs.isEmpty
 				)
-			}
+				},
+				onChooseProjectFolder: { projectPickerPurpose = .scan }
 		)
 		.navigationSplitViewColumnWidth(min: 200, ideal: 220)
 	}

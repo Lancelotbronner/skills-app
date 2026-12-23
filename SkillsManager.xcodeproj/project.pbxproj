@@ -22,18 +22,11 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		3EC9162967D67E2AA7841E22 /* SkillsManagerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SkillsManagerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3EC9162967D67E2AA7841E22 /* .xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = .xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		71E86521947227FAD14E43AA /* Skills Manager.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Skills Manager.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		2220E3B330DC1A0F0048B9E1 /* Exceptions for "SkillsManager" folder in "SkillsManager" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 0B9641116DC5DB74BA44F450 /* SkillsManager */;
-		};
 		2220E51A30DC1A2F0048B9E1 /* Exceptions for "Tests" folder in "SkillsManagerTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -89,9 +82,6 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		2220E35330DC1A0E0048B9E1 /* SkillsManager */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				2220E3B330DC1A0F0048B9E1 /* Exceptions for "SkillsManager" folder in "SkillsManager" target */,
-			);
 			path = SkillsManager;
 			sourceTree = "<group>";
 		};
@@ -131,7 +121,7 @@
 			isa = PBXGroup;
 			children = (
 				71E86521947227FAD14E43AA /* Skills Manager.app */,
-				3EC9162967D67E2AA7841E22 /* SkillsManagerTests.xctest */,
+				3EC9162967D67E2AA7841E22 /* .xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -178,7 +168,7 @@
 			packageProductDependencies = (
 			);
 			productName = SkillsManagerTests;
-			productReference = 3EC9162967D67E2AA7841E22 /* SkillsManagerTests.xctest */;
+			productReference = 3EC9162967D67E2AA7841E22 /* .xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -271,14 +261,18 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = YES;
 				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = KTU745UX37;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = SkillsManager/Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Skills Manager";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.skillsmanager.SkillsManager;
+				MACOSX_DEPLOYMENT_TARGET = 27.3;
+				MARKETING_VERSION = 4.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lancelotbronner.skills;
 				PRODUCT_MODULE_NAME = SkillsManager;
 				PRODUCT_NAME = "Skills Manager";
 				SDKROOT = macosx;
@@ -366,7 +360,6 @@
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -448,7 +441,6 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -466,14 +458,18 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = KTU745UX37;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = SkillsManager/Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Skills Manager";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.skillsmanager.SkillsManager;
+				MACOSX_DEPLOYMENT_TARGET = 27.3;
+				MARKETING_VERSION = 4.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lancelotbronner.skills;
 				PRODUCT_MODULE_NAME = SkillsManager;
 				PRODUCT_NAME = "Skills Manager";
 				SDKROOT = macosx;

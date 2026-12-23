@@ -278,7 +278,7 @@ enum AppSettings {
 	// NOTE: API keys are stored in the Keychain (see KeychainService); these are only
 	// the account names. Non-secret preferences stay in UserDefaults (@AppStorage).
 	static let claudeApiKeyKey      = "claudeApiKey"
-	static let sandboxModelKey      = "sandboxModel"
+	static let claudeModelKey       = "claudeModel"
 	static let defaultModel         = "claude-haiku-4-5"
 
 	static let llmProviderKey       = "llmProvider"
@@ -350,7 +350,7 @@ enum AppSettings {
 			return LLMConfig(
 				provider: .claude,
 				apiKey: KeychainService.string(forKey: claudeApiKeyKey) ?? "",
-				model: defaults.string(forKey: sandboxModelKey) ?? defaultModel,
+				model: defaults.string(forKey: claudeModelKey) ?? defaultModel,
 				baseURL: ""
 			)
 		case .openAI:

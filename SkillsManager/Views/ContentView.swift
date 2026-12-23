@@ -118,7 +118,6 @@ struct ContentView: View {
 	@State private var selectedAgentDoc: AgentDoc? = nil
 	@State private var selectedConflict: SkillConflict? = nil
 	@State private var selectedDiscoverSkillID: String? = nil
-	@State private var pendingDiscoverTrySkill: DiscoverSkill? = nil
 	@State private var pendingCollectionAdd: CollectionAddRequest? = nil
 	@State private var pendingDetailRemoval: Skill? = nil
 	/// A Collection just created from Control Center: its detail opens with the Skill picker.
@@ -372,12 +371,6 @@ struct ContentView: View {
 					}
 					.disabled(usesUIStateMatrixFixture)
 					.help("Open a project folder to scan for local skills")
-				}
-			}
-			.sheet(item: $pendingDiscoverTrySkill) { skill in
-				DiscoverTryView(skill: skill) {
-					pendingDiscoverTrySkill = nil
-					Task { await store.installDiscoverSkill(skill) }
 				}
 			}
 			.sheet(isPresented: $isNewAgentDocPresented) {
@@ -913,14 +906,9 @@ struct ContentView: View {
 				onSelectCategory: { category in await store.setDiscoverCategory(category) },
 				onSearch: { query in try await store.searchDiscoverableSkillsDirectory(query: query) },
 				onLoadDetail: { entry in await store.loadDiscoverSkillDetail(entry) },
-				onTry: { entry in
-					await store.loadDiscoverSkillDetail(entry)
-					pendingDiscoverTrySkill = store.discoverableSkillDetails[entry.id] ?? entry
-				},
 				onInstall: { entry in await store.installDiscoverSkill(entry) },
 				onUninstall: { entry in requestDiscoverSkillDeletion(entry) },
 				onRefresh: { await store.refreshDiscoverableSkillsDirectory() },
-				onTranslateLoaded: { await store.translateDescriptions(using: locale, scope: .loadedDiscoverDetails) }
 			)
 		} else if selectedFilter == .project {
 			ProjectSkillsView(
@@ -1071,15 +1059,9 @@ struct ContentView: View {
 				},
 				isInstalling: selectedDiscoverSkill.map { store.isInstallingDiscoverSkill($0) } ?? false,
 				installActivities: store.orderedDiscoverInstallActivities(prioritizing: selectedDiscoverSkillID),
-				isTranslatingDescriptions: store.isTranslatingDescriptions,
 				onLoadDetail: { entry in await store.loadDiscoverSkillDetail(entry) },
-				onTry: { entry in
-					await store.loadDiscoverSkillDetail(entry)
-					pendingDiscoverTrySkill = store.discoverableSkillDetails[entry.id] ?? entry
-				},
 				onInstall: { entry in await store.installDiscoverSkill(entry) },
 				onUninstall: { entry in requestDiscoverSkillDeletion(entry) },
-				onTranslate: { entry in await store.translateDescriptions(using: locale, scope: .discoverSkill(id: entry.id)) }
 			)
 		} else if selectedFilter == .agentDocs {
 			AgentDocDetailView(doc: selectedAgentDoc)

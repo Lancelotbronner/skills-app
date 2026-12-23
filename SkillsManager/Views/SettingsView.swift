@@ -4,7 +4,7 @@ struct SettingsView: View {
 	@AppStorage(AppSettings.llmProviderKey)      private var providerRaw   = LLMProvider.claude.rawValue
 	// Claude
 	@State private var claudeKey = ""
-	@AppStorage(AppSettings.sandboxModelKey)     private var claudeModel   = AppSettings.defaultModel
+	@AppStorage(AppSettings.claudeModelKey)     private var claudeModel   = AppSettings.defaultModel
 	// OpenAI
 	@State private var openAIKey = ""
 	@AppStorage(AppSettings.openAIModelKey)      private var openAIModel   = AppSettings.defaultOpenAIModel

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The Import panel (plan Task 10): the user picks Skills, reviews every move, back-link and
 /// rewritten reference, then imports. Nothing is selected by default unless the caller asks.
@@ -9,6 +10,7 @@ struct ImportSkillsSheet: View {
 	let service: LibraryImportService
 	let skills: [Skill]
 	let preselected: Set<String>
+	var initialPicker: LocalImportPicker? = nil
 	/// Rescans, then runs the preview against the fresh Skills.
 	let runImport: (LibraryImportPreview) async -> LibraryImportResult
 
@@ -24,6 +26,7 @@ struct ImportSkillsSheet: View {
 	@State private var step: Step = .select
 	@State private var isImporting = false
 	@State private var errorMessage: String?
+	@State private var temporaryFolders: [URL] = []
 
 	var body: some View {
 		NavigationStack {
@@ -46,6 +49,14 @@ struct ImportSkillsSheet: View {
 		.onAppear {
 			candidates = service.candidates(skills: skills)
 			selected = preselected.filter { id in candidates.contains { $0.id == id && $0.state.isImportable } }
+			switch initialPicker {
+			case .folder: chooseFolder()
+			case .archive: chooseArchive()
+			case nil: break
+			}
+		}
+		.onDisappear {
+			for folder in temporaryFolders { try? FileManager.default.removeItem(at: folder) }
 		}
 	}
 
@@ -70,6 +81,7 @@ struct ImportSkillsSheet: View {
 					selected.formUnion(shown.filter { $0.state == .ready }.map(\.id))
 				}
 				Button("Choose Folder…", action: chooseFolder)
+				Button("Choose Archive…", action: chooseArchive)
 				Spacer()
 				Text("\(selected.count) selected").foregroundStyle(.secondary)
 			}
@@ -130,6 +142,45 @@ struct ImportSkillsSheet: View {
 		let added = service.candidates(inFolder: folder).filter { new in !candidates.contains { $0.id == new.id } }
 		candidates += added
 		if added.isEmpty { errorMessage = String(localized: "No Skill folders with a SKILL.md were found in \(folder.path).") }
+	}
+
+	private func chooseArchive() {
+		let panel = NSOpenPanel()
+		panel.allowedContentTypes = [.zip]
+		panel.canChooseDirectories = false
+		panel.canChooseFiles = true
+		panel.allowsMultipleSelection = false
+		guard panel.runModal() == .OK, let archive = panel.url else { return }
+		let hasSecurityScope = archive.startAccessingSecurityScopedResource()
+		let folder = FileManager.default.temporaryDirectory
+			.appendingPathComponent("SkillsManagerImport-\(UUID().uuidString)", isDirectory: true)
+		Task { @MainActor in
+			defer { if hasSecurityScope { archive.stopAccessingSecurityScopedResource() } }
+			do {
+				try await Task.detached(priority: .userInitiated) {
+					try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+					let process = Process()
+					process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+					process.arguments = ["-x", "-k", archive.path, folder.path]
+					try process.run()
+					process.waitUntilExit()
+					guard process.terminationStatus == 0 else {
+						throw CocoaError(.fileReadCorruptFile)
+					}
+				}.value
+				temporaryFolders.append(folder)
+				let added = service.candidates(inFolder: folder).filter { candidate in
+					!candidates.contains { $0.id == candidate.id }
+				}
+				candidates += added
+				if added.isEmpty {
+					errorMessage = String(localized: "No Skill folders with a SKILL.md were found in this archive.")
+				}
+			} catch {
+				try? FileManager.default.removeItem(at: folder)
+				errorMessage = error.localizedDescription
+			}
+		}
 	}
 
 	// MARK: Review

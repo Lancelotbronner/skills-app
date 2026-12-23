@@ -1,18 +1,21 @@
 import SwiftUI
 
 struct InstallSkillsView<Catalog: View>: View {
-    let onImportLocal: () -> Void
+    let onImportFolder: () -> Void
+    let onImportArchive: () -> Void
     let catalog: Catalog
 
     @State private var selectedSource: InstallSkillSource
     @State private var sourceLocation = ""
 
     init(
-        onImportLocal: @escaping () -> Void,
+        onImportFolder: @escaping () -> Void,
+        onImportArchive: @escaping () -> Void,
         catalog: Catalog,
         initialSource: InstallSkillSource = .local
     ) {
-        self.onImportLocal = onImportLocal
+        self.onImportFolder = onImportFolder
+        self.onImportArchive = onImportArchive
         self.catalog = catalog
         _selectedSource = State(initialValue: initialSource)
     }
@@ -61,15 +64,24 @@ struct InstallSkillsView<Catalog: View>: View {
     }
 
     private var localContent: some View {
-        ContentUnavailableView {
-            Label("Install from Local Files", systemImage: "square.and.arrow.down")
-        } description: {
-            Text("Choose a folder to find skill folders containing SKILL.md. Files are copied into the library and the original stays where it is.")
-        } actions: {
-            Button("Choose Folder…", action: onImportLocal)
-                .buttonStyle(.borderedProminent)
+        VStack(spacing: 16) {
+            Image(systemName: "square.and.arrow.down")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+            Text("Drop skill folders or archives here")
+                .font(.title3.weight(.semibold))
+            Text("A skill is any folder containing SKILL.md. Dropping a parent folder installs every skill found inside, up to four levels deep. Files are copied into the library; originals stay where they are.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 620)
+            HStack {
+                Button("Choose Folder…", action: onImportFolder)
+                    .buttonStyle(.borderedProminent)
+                Button("Choose Archive…", action: onImportArchive)
+                    .buttonStyle(.bordered)
+            }
         }
-        .frame(maxWidth: 900, minHeight: 320)
+        .frame(maxWidth: 900, minHeight: 320, maxHeight: .infinity)
         .padding(24)
         .overlay {
             RoundedRectangle(cornerRadius: 16)
@@ -85,7 +97,7 @@ struct InstallSkillsView<Catalog: View>: View {
         } description: {
             Text("Scan agent folders for skills that are not managed by the library, then import or adopt them.")
         } actions: {
-            Button("Scan Agent Folders…", action: onImportLocal)
+            Button("Scan Agent Folders…", action: onImportFolder)
                 .buttonStyle(.bordered)
         }
         .frame(maxWidth: 620)
@@ -140,21 +152,21 @@ enum InstallSkillSource: String, CaseIterable, Identifiable {
 }
 
 #Preview("Install Skills · Local") {
-	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"))
+    InstallSkillsView(onImportFolder: {}, onImportArchive: {}, catalog: Text("skills.sh catalog"))
 	.frame(width: 1100, height: 760)
 }
 
 #Preview("Install Skills · Git") {
-	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"), initialSource: .git)
+    InstallSkillsView(onImportFolder: {}, onImportArchive: {}, catalog: Text("skills.sh catalog"), initialSource: .git)
 	.frame(width: 1100, height: 760)
 }
 
 #Preview("Install Skills · Well-Known") {
-	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"), initialSource: .wellKnown)
+    InstallSkillsView(onImportFolder: {}, onImportArchive: {}, catalog: Text("skills.sh catalog"), initialSource: .wellKnown)
 	.frame(width: 1100, height: 760)
 }
 
 #Preview("Install Skills · Discovered") {
-	InstallSkillsView(onImportLocal: {}, catalog: Text("skills.sh catalog"), initialSource: .discovered)
+    InstallSkillsView(onImportFolder: {}, onImportArchive: {}, catalog: Text("skills.sh catalog"), initialSource: .discovered)
 	.frame(width: 1100, height: 760)
 }

@@ -139,6 +139,7 @@ struct ContentView: View {
 	@State var isAgentDocTargetsPresented = false
 	@State var columnVisibility: NavigationSplitViewVisibility = .all
 	@State var projectPickerPurpose: ProjectPickerPurpose?
+	@State var isProjectScanPresented = false
 	/// The purpose of a picker that just closed. SwiftUI may clear `isPresented` before it calls
 	/// the completion handler (seen on macOS 27), so the handler must not rely on
 	/// `projectPickerPurpose` alone.
@@ -431,6 +432,12 @@ struct ContentView: View {
 struct ImportRequest: Identifiable {
 	let id = UUID()
 	let preselected: Set<String>
+	var initialPicker: LocalImportPicker? = nil
+}
+
+enum LocalImportPicker {
+	case folder
+	case archive
 }
 
 struct PresetMountOperation: Identifiable {

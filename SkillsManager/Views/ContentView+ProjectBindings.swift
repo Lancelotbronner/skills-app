@@ -11,7 +11,7 @@ extension ContentView {
 		case let .success(url):
 			switch purpose {
 			case .scan:
-				Task { await store.openProject(url: url) }
+				addProjectFolder(url)
 			case let .bind(collectionID):
 				prepareProjectBinding(collectionID: collectionID, projectURL: url)
 			case let .reauthorize(projectID):
@@ -21,6 +21,53 @@ extension ContentView {
 			if (error as? CocoaError)?.code != .userCancelled {
 				store.errorMessage = error.localizedDescription
 			}
+		}
+	}
+
+	func addProjectFolder(_ url: URL) {
+		guard registerProjectWorkspace(at: url) != nil else { return }
+		Task {
+			await store.openProject(url: url)
+			selectedFilter = .project
+		}
+	}
+
+	func addScannedProjects(_ urls: [URL]) {
+		var added: [URL] = []
+		for url in urls where registerProjectWorkspace(at: url) != nil {
+			added.append(url)
+		}
+		guard let first = added.first else { return }
+		Task {
+			await store.openProject(url: first)
+			selectedFilter = .project
+		}
+	}
+
+	@discardableResult
+	private func registerProjectWorkspace(at url: URL) -> BoundProjectRecord? {
+		let normalizedPath = url.standardizedFileURL.path
+		if let existing = boundProjectRecords.first(where: {
+			URL(fileURLWithPath: $0.path).standardizedFileURL.path == normalizedPath
+		}) {
+			return existing
+		}
+		guard case let .success(snapshot) = BoundProjectSupport.inspectNewRoot(
+			at: url,
+			existingProjects: boundProjectRecords
+		) else {
+			store.errorMessage = String(localized: "This folder could not be added as a Project Workspace.")
+			return nil
+		}
+		let record = snapshot.makeRecord(manageGitExclude: false)
+		modelContext.insert(record)
+		do {
+			try modelContext.save()
+			return record
+		} catch {
+			modelContext.delete(record)
+			store.errorMessage = error.localizedDescription
+			return nil
 		}
 	}
 

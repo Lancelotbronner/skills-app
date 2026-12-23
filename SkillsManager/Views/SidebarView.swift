@@ -12,7 +12,11 @@ struct SidebarView: View {
 	var showsOnlyControlCenter = false
 	/// Collections in Control Center order, so one click opens any of them.
 	var collections: [SidebarCollection] = []
+	var projectWorkspaces: [SidebarProject] = []
+	var onOpenProjectWorkspace: (SidebarProject) -> Void = { _ in }
 	var onChooseProjectFolder: () -> Void = {}
+	var onScanProjects: () -> Void = {}
+	var onLinkAgentWorkspace: (AgentDefinition) -> Void = { _ in }
 
 	@State private var isLinkWorkspacePresented = false
 
@@ -32,7 +36,7 @@ struct SidebarView: View {
 	private var addWorkspaceMenu: some View {
 		Menu {
 			Button("Add Project Folder…", action: onChooseProjectFolder)
-			Button("Scan for Projects…", action: onChooseProjectFolder)
+			Button("Scan for Projects…", action: onScanProjects)
 			Button("Link Agent Workspace…") { isLinkWorkspacePresented = true }
 		} label: {
 			Image(systemName: "plus")
@@ -102,6 +106,21 @@ struct SidebarView: View {
 					}
 				}
 
+				if !projectWorkspaces.isEmpty {
+					Section("Project Workspaces") {
+						ForEach(projectWorkspaces) { project in
+							Button {
+								onOpenProjectWorkspace(project)
+							} label: {
+								Label(project.name, systemImage: "folder.badge.link")
+									.lineLimit(1)
+							}
+							.buttonStyle(.plain)
+							.help(project.url.path)
+						}
+					}
+				}
+
 				Section("Project") {
 					if currentProjectURL != nil {
 						SidebarRow(filter: .project, count: projectSkillCount, selectedFilter: selectedFilter)
@@ -116,35 +135,39 @@ struct SidebarView: View {
 		.listStyle(.sidebar)
 		.navigationTitle("Skills")
 			.sheet(isPresented: $isLinkWorkspacePresented) {
-				LinkAgentWorkspacePlaceholder()
+			LinkAgentWorkspacePlaceholder(agents: detectedAgents, onLink: onLinkAgentWorkspace)
 			}
 	}
 }
 
 private struct LinkAgentWorkspacePlaceholder: View {
 	@Environment(\.dismiss) private var dismiss
-	@State private var selectedAgent: String?
-
-	private var agentNames: [String] { AgentRegistry.installedAgents().map(\.displayName) }
+	let agents: [AgentDefinition]
+	let onLink: (AgentDefinition) -> Void
+	@State private var selectedAgentID: String?
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 16) {
 			Text("Link an Agent Workspace").font(.title2.weight(.semibold))
 			Text("Treat an agent’s global skills folder like a workspace and review its skills here.")
 				.foregroundStyle(.secondary)
-			Picker("Agent", selection: $selectedAgent) {
+			Picker("Agent", selection: $selectedAgentID) {
 				Text("Choose…").tag(nil as String?)
-				ForEach(agentNames, id: \.self) { Text($0).tag($0 as String?) }
+				ForEach(agents, id: \.id) { agent in Text(agent.displayName).tag(agent.id as String?) }
 			}
-			Text("Workspace linking is not connected yet.")
+			Text("Linking opens this agent’s global skills page. Project-specific links stay managed through project bindings.")
 				.font(.callout)
 				.foregroundStyle(.secondary)
 			HStack {
 				Spacer()
 				Button("Cancel", role: .cancel) { dismiss() }
-				Button("Link") {}
+				Button("Link") {
+					guard let agent = agents.first(where: { $0.id == selectedAgentID }) else { return }
+					onLink(agent)
+					dismiss()
+				}
 					.buttonStyle(.borderedProminent)
-					.disabled(true)
+					.disabled(selectedAgentID == nil)
 			}
 		}
 		.padding(22)
@@ -157,6 +180,12 @@ struct SidebarCollection: Identifiable, Equatable {
 	let name: String
 	let memberCount: Int
 	let isMounted: Bool
+}
+
+struct SidebarProject: Identifiable, Equatable {
+	let id: UUID
+	let name: String
+	let url: URL
 }
 
 // MARK: - Row subview

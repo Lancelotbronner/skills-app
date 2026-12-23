@@ -55,7 +55,22 @@ extension ContentView {
 					isMounted: !$0.mountedAgentIDs.isEmpty
 				)
 				},
-				onChooseProjectFolder: { projectPickerPurpose = .scan }
+			projectWorkspaces: boundProjectRecords.map {
+					SidebarProject(
+						id: $0.id,
+						name: URL(fileURLWithPath: $0.path).lastPathComponent,
+						url: URL(fileURLWithPath: $0.path)
+					)
+				},
+			onOpenProjectWorkspace: { project in
+				Task {
+					await store.openProject(url: project.url)
+					selectedFilter = .project
+				}
+			},
+			onChooseProjectFolder: { projectPickerPurpose = .scan },
+			onScanProjects: { isProjectScanPresented = true },
+			onLinkAgentWorkspace: { selectedFilter = .agent($0.displayName) }
 		)
 		.navigationSplitViewColumnWidth(min: 200, ideal: 220)
 	}
@@ -101,7 +116,8 @@ extension ContentView {
 				BackupView()
 			} else if selectedFilter == .discover {
 				InstallSkillsView(
-					onImportLocal: { pendingImport = ImportRequest(preselected: []) },
+					onImportFolder: { pendingImport = ImportRequest(preselected: [], initialPicker: .folder) },
+					onImportArchive: { pendingImport = ImportRequest(preselected: [], initialPicker: .archive) },
 					catalog: DiscoverView(
 				category: store.discoverCategory,
 				skills: resolvedDiscoverSkills,

@@ -136,20 +136,49 @@ struct LibraryImportService {
 
 	/// Skills from a folder the user picks: each subdirectory with a SKILL.md.
 	func candidates(inFolder folder: URL) -> [LibraryImportCandidate] {
-		let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted()
-		let skills = names.compactMap { name -> Skill? in
-			let directory = folder.appendingPathComponent(name)
+		let fm = FileManager.default
+		var skills: [Skill] = []
+		func scan(_ directory: URL, depth: Int) {
 			let file = directory.appendingPathComponent("SKILL.md")
-			guard FileManager.default.fileExists(atPath: file.path) else { return nil }
-			let content = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-			let frontmatter = SkillParser.parse(content: content).frontmatter
-			return Skill(
-				id: "universal:\(resolved(directory).path)", name: name, displayName: frontmatter["name"] ?? name,
-				baseDescription: frontmatter["description"] ?? "", baseDescriptionLocale: "en", localizedDescription: nil,
-				source: .local, version: nil, filePath: file, directoryPath: directory,
-				compatibleAgents: [], tags: [], markdownContent: content, frontmatter: frontmatter
-			)
+			if fm.fileExists(atPath: file.path),
+			   let content = try? String(contentsOf: file, encoding: .utf8) {
+				let name = directory.lastPathComponent
+				let frontmatter = SkillParser.parse(content: content).frontmatter
+				skills.append(Skill(
+					id: "universal:\(resolved(directory).path)",
+					name: name,
+					displayName: frontmatter["name"] ?? name,
+					baseDescription: frontmatter["description"] ?? "",
+					baseDescriptionLocale: DescriptionLocale.descriptionLocale(
+						frontmatter: frontmatter,
+						description: frontmatter["description"] ?? ""
+					),
+					localizedDescription: nil,
+					source: .local,
+					version: frontmatter["version"],
+					filePath: file,
+					directoryPath: directory,
+					compatibleAgents: [],
+					tags: [],
+					markdownContent: content,
+					frontmatter: frontmatter
+				))
+				return
+			}
+			guard depth < 4,
+			  let children = try? fm.contentsOfDirectory(
+				at: directory,
+				includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+				options: [.skipsHiddenFiles]
+			  ) else { return }
+			for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+				guard let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+				      values.isDirectory == true,
+				      values.isSymbolicLink != true else { continue }
+				scan(child, depth: depth + 1)
+			}
 		}
+		scan(folder, depth: 0)
 		return candidates(skills: skills)
 	}
 

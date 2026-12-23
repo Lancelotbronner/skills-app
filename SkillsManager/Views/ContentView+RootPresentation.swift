@@ -198,6 +198,7 @@ extension ContentView {
 					service: service,
 					skills: store.skills,
 					preselected: request.preselected,
+					initialPicker: request.initialPicker,
 					runImport: { preview in
 						// Re-check against a fresh scan; rebuild native Collections afterwards.
 						await store.reloadSkills()
@@ -208,6 +209,9 @@ extension ContentView {
 						return result
 					}
 				)
+			}
+			.sheet(isPresented: $isProjectScanPresented) {
+				ProjectScanSheet(onAdd: addScannedProjects)
 			}
 			.sheet(item: $pendingAgentSwitch) { plan in
 				MountToNativeSwitchSheet(

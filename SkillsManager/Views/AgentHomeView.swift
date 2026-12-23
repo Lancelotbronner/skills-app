@@ -8,133 +8,133 @@ import AppKit
 
 /// AgentHomeView 的纯逻辑,抽出来便于单元测试。
 enum AgentHomeSupport {
-    /// 涉及某 agent 的冲突(该 agent 的目录里有分叉副本)。
-    static func conflicts(involving agentName: String, from conflicts: [SkillConflict]) -> [SkillConflict] {
-        conflicts.filter { conflict in
-            conflict.instances.contains { $0.agents.contains(agentName) }
-        }
-    }
+	/// 涉及某 agent 的冲突(该 agent 的目录里有分叉副本)。
+	static func conflicts(involving agentName: String, from conflicts: [SkillConflict]) -> [SkillConflict] {
+		conflicts.filter { conflict in
+			conflict.instances.contains { $0.agents.contains(agentName) }
+		}
+	}
 }
 
 struct AgentHomeView: View {
-    let agentName: String
-    let skills: [Skill]
-    let conflicts: [SkillConflict]
-    @Binding var selectedSkill: Skill?
-    let onInstall: (Skill) async -> Void
-    let onUninstall: (Skill) async -> Void
-    var onMoveToTrash: (Skill) async -> Void = { _ in }
-    let onToggleStar: (Skill) -> Void
-    let onShowConflicts: () -> Void
+	let agentName: String
+	let skills: [Skill]
+	let conflicts: [SkillConflict]
+	@Binding var selectedSkill: Skill?
+	let onInstall: (Skill) async -> Void
+	let onUninstall: (Skill) async -> Void
+	var onMoveToTrash: (Skill) async -> Void = { _ in }
+	let onToggleStar: (Skill) -> Void
+	let onShowConflicts: () -> Void
 
-    private var definition: AgentDefinition? {
-        AgentRegistry.all.first { $0.displayName == agentName }
-    }
+	private var definition: AgentDefinition? {
+		AgentRegistry.all.first { $0.displayName == agentName }
+	}
 
-    private var isDetected: Bool {
-        AgentRegistry.installedAgents().contains { $0.displayName == agentName }
-    }
+	private var isDetected: Bool {
+		AgentRegistry.installedAgents().contains { $0.displayName == agentName }
+	}
 
-    private var agentConflicts: [SkillConflict] {
-        AgentHomeSupport.conflicts(involving: agentName, from: conflicts)
-    }
+	private var agentConflicts: [SkillConflict] {
+		AgentHomeSupport.conflicts(involving: agentName, from: conflicts)
+	}
 
-    var body: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
-                headerCard
-                if !agentConflicts.isEmpty {
-                    conflictsCard
-                }
-            }
-            .padding(12)
+	var body: some View {
+		VStack(spacing: 0) {
+			VStack(alignment: .leading, spacing: 10) {
+				headerCard
+				if !agentConflicts.isEmpty {
+					conflictsCard
+				}
+			}
+			.padding(12)
 
-            Divider()
+			Divider()
 
-            SkillListView(
-                skills: skills,
-                filter: .agent(agentName),
-                selectedSkill: $selectedSkill,
-                onInstall: onInstall,
-                onUninstall: onUninstall,
-                onMoveToTrash: onMoveToTrash,
-                onToggleStar: onToggleStar
-            )
-        }
-        .navigationTitle(agentName)
-    }
+			SkillListView(
+				skills: skills,
+				filter: .agent(agentName),
+				selectedSkill: $selectedSkill,
+				onInstall: onInstall,
+				onUninstall: onUninstall,
+				onMoveToTrash: onMoveToTrash,
+				onToggleStar: onToggleStar
+			)
+		}
+		.navigationTitle(agentName)
+	}
 
-    // MARK: 头部卡片
+	// MARK: 头部卡片
 
-    private var headerCard: some View {
-        HStack(spacing: 10) {
-            Image(systemName: definition?.icon ?? "cpu")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(agentName)
-                    .font(.headline)
-                if let dir = definition.map({ AgentRegistry.resolvedSkillsDir(for: $0) }) {
-                    Text(abbreviate(dir.path))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .textSelection(.enabled)
-                }
-            }
-            Spacer()
-            SkillMetaBadge(
-                text: isDetected ? String(localized: "Detected") : String(localized: "Not Detected"),
-                tint: isDetected ? .green : .secondary
-            )
-            if let dir = definition.map({ AgentRegistry.resolvedSkillsDir(for: $0) }) {
-                Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([dir])
-                } label: {
-                    Image(systemName: "folder")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .help("Show skills directory in Finder")
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(dir.path, forType: .string)
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .help("Copy skills directory path")
-            }
-        }
-        .paperCard()
-    }
+	private var headerCard: some View {
+		HStack(spacing: 10) {
+			Image(systemName: definition?.icon ?? "cpu")
+				.font(.title2)
+				.foregroundStyle(.secondary)
+			VStack(alignment: .leading, spacing: 2) {
+				Text(agentName)
+					.font(.headline)
+				if let dir = definition.map({ AgentRegistry.resolvedSkillsDir(for: $0) }) {
+					Text(abbreviate(dir.path))
+						.font(.caption)
+						.foregroundStyle(.secondary)
+						.lineLimit(1)
+						.truncationMode(.middle)
+						.textSelection(.enabled)
+				}
+			}
+			Spacer()
+			SkillMetaBadge(
+				text: isDetected ? String(localized: "Detected") : String(localized: "Not Detected"),
+				tint: isDetected ? .green : .secondary
+			)
+			if let dir = definition.map({ AgentRegistry.resolvedSkillsDir(for: $0) }) {
+				Button {
+					NSWorkspace.shared.activateFileViewerSelecting([dir])
+				} label: {
+					Image(systemName: "folder")
+				}
+				.buttonStyle(.bordered)
+				.controlSize(.small)
+				.help("Show skills directory in Finder")
+				Button {
+					NSPasteboard.general.clearContents()
+					NSPasteboard.general.setString(dir.path, forType: .string)
+				} label: {
+					Image(systemName: "doc.on.doc")
+				}
+				.buttonStyle(.bordered)
+				.controlSize(.small)
+				.help("Copy skills directory path")
+			}
+		}
+		.paperCard()
+	}
 
-    // MARK: 冲突卡片
+	// MARK: 冲突卡片
 
-    private var conflictsCard: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(agentConflicts.count) skill conflicts")
-                    .font(.callout)
-                    .fontWeight(.medium)
-                Text(agentConflicts.map(\.name).joined(separator: ", "))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer()
-            Button("View", action: onShowConflicts)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-        }
-        .paperCard()
-    }
+	private var conflictsCard: some View {
+		HStack(spacing: 10) {
+			Image(systemName: "exclamationmark.triangle.fill")
+				.foregroundStyle(.orange)
+			VStack(alignment: .leading, spacing: 2) {
+				Text("\(agentConflicts.count) skill conflicts")
+					.font(.callout)
+					.fontWeight(.medium)
+				Text(agentConflicts.map(\.name).joined(separator: ", "))
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.lineLimit(1)
+			}
+			Spacer()
+			Button("View", action: onShowConflicts)
+				.buttonStyle(.bordered)
+				.controlSize(.small)
+		}
+		.paperCard()
+	}
 
-    private func abbreviate(_ path: String) -> String {
-        (path as NSString).abbreviatingWithTildeInPath
-    }
+	private func abbreviate(_ path: String) -> String {
+		(path as NSString).abbreviatingWithTildeInPath
+	}
 }

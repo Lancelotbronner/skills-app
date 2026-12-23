@@ -10236,6 +10236,9 @@
         }
       }
     },
+    "Create a Preset" : {
+
+    },
     "Create Collection" : {
       "localizations" : {
         "de" : {
@@ -22516,6 +22519,9 @@
           }
         }
       }
+    },
+    "Preset management is not connected yet." : {
+
     },
     "Preset storage and deployment are not connected yet." : {
       "comment" : "A description of the limitations of preset storage and deployment.",

@@ -16,6 +16,7 @@ struct ControlCenterView: View {
 		_ in .empty
 	}
 	let onOpen: (CollectionRecord) -> Void
+	var onOpenPresets: () -> Void = {}
 	let onCreate: (String) -> Void
 	let onToggleAgent: (CollectionRecord, String, Bool) -> Void
 	let onReapply: (CollectionRecord, String) -> Void
@@ -85,6 +86,12 @@ struct ControlCenterView: View {
 					DashboardPanel(title: "Updates", symbol: "arrow.down.circle") {
 						Text("Update checks aren’t available yet.")
 							.foregroundStyle(.secondary)
+					}
+					DashboardPanel(title: "Active Preset", symbol: "square.stack.3d.up") {
+						Text("Preset management is not connected yet.")
+							.foregroundStyle(.secondary)
+						Button("Create a Preset", action: onOpenPresets)
+							.buttonStyle(.bordered)
 					}
 				}
 

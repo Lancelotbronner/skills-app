@@ -77,6 +77,7 @@ extension ContentView {
 					)
 				},
 				onOpen: { selectedFilter = .collection($0.id, name: $0.name) },
+					onOpenPresets: { selectedFilter = .presets },
 				onCreate: { name in
 					// Open the new Collection with its Skill picker: the next step is always adding Skills.
 					if let record = createCollection(name: name) {

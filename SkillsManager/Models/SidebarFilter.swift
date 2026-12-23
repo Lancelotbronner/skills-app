@@ -2,6 +2,9 @@ import Foundation
 
 enum SidebarFilter: Hashable, Sendable {
 	case controlCenter
+	case allAgents
+	case presets
+	case backup
 	case discover
 	case all
 	case installed
@@ -16,7 +19,10 @@ enum SidebarFilter: Hashable, Sendable {
 
 	var title: String {
 		switch self {
-		case .controlCenter:        String(localized: "Control Center")
+			case .controlCenter:        String(localized: "Dashboard")
+			case .allAgents:            String(localized: "All Agents")
+			case .presets:              String(localized: "Presets")
+			case .backup:               String(localized: "Backup")
 		case .discover:             String(localized: "Install Skills")
 		case .all:                  String(localized: "All Skills")
 		case .installed:            String(localized: "Installed")
@@ -33,7 +39,10 @@ enum SidebarFilter: Hashable, Sendable {
 
 	var icon: String {
 		switch self {
-		case .controlCenter: "switch.2"
+			case .controlCenter: "gauge.with.dots.needle.67percent"
+			case .allAgents:     "square.grid.2x2"
+			case .presets:       "square.stack.3d.up"
+			case .backup:        "clock.arrow.circlepath"
 		case .discover:      "safari"
 		case .all:           "square.grid.2x2"
 		case .installed:     "checkmark.circle"

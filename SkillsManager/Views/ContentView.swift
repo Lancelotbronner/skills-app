@@ -184,9 +184,9 @@ struct ContentView: View {
 		switch selectedFilter {
 		case .project:
 			return store.projectSkills.first { $0.id == selectedSkill.id } ?? selectedSkill
-		case .discover, .agentDocs, .conflicts, .controlCenter:
+			case .discover, .agentDocs, .conflicts, .controlCenter, .allAgents, .presets, .backup:
 			return selectedSkill
-		case .all, .installed, .starred, .trial, .agent, .source, .collection:
+			case .all, .installed, .starred, .trial, .agent, .source, .collection:
 			return store.skills.first { $0.id == selectedSkill.id } ?? selectedSkill
 		}
 	}

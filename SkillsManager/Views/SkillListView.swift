@@ -64,7 +64,7 @@ struct SkillListView: View {
 
 	private var scopedSkills: [Skill] {
 		switch filter {
-		case .controlCenter, .discover, .project, .agentDocs, .conflicts:
+		case .controlCenter, .allAgents, .presets, .backup, .discover, .project, .agentDocs, .conflicts:
 			return []
 		case .all:
 			return skills

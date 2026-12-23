@@ -45,6 +45,11 @@ struct SidebarView: View {
 			}
 
 			if !showsOnlyControlCenter {
+					Section {
+						SidebarRow(filter: .allAgents, count: agentNames.count, selectedFilter: selectedFilter)
+						SidebarRow(filter: .presets, count: 0, selectedFilter: selectedFilter)
+						SidebarRow(filter: .backup, count: 0, selectedFilter: selectedFilter)
+					}
 				Section("Library") {
 					SidebarRow(filter: .discover, count: discoverableCount, selectedFilter: selectedFilter)
 					SidebarRow(filter: .all, count: allCount, selectedFilter: selectedFilter)

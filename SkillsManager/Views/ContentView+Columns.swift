@@ -94,7 +94,13 @@ extension ContentView {
 					requestCollectionDeletion(collection, unmountFirst: unmountFirst)
 				}
 			)
-		} else if selectedFilter == .discover {
+			} else if selectedFilter == .allAgents {
+				AllAgentsView(skills: store.skills, agents: detectedAgents) { selectedFilter = .agent($0) }
+			} else if selectedFilter == .presets {
+				PresetsView()
+			} else if selectedFilter == .backup {
+				BackupView()
+			} else if selectedFilter == .discover {
 				InstallSkillsView(
 					onImportLocal: { pendingImport = ImportRequest(preselected: []) },
 					catalog: DiscoverView(

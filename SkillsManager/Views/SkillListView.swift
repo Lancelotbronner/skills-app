@@ -160,7 +160,7 @@ struct SkillListView: View {
 										SkillGridCard(
 											skill: skill,
 											isSelected: listSelection.contains(skill),
-											onSelect: { listSelection = [skill] },
+											onSelect: { openPrimarySelection([skill]) },
 											onToggleSelection: { toggleSelection(of: skill) },
 											onToggleStar: { onToggleStar(skill) },
 											onInstall: { Task { await onInstall(skill) } },
@@ -177,10 +177,15 @@ struct SkillListView: View {
 									libraryTable(visibleSkills)
 								} else {
 									List(selection: $listSelection) {
-									ForEach(visibleSkills) { skill in
-										row(for: skill)
+										ForEach(visibleSkills) { skill in
+											row(for: skill)
+										}
 									}
-								}
+									.contextMenu(forSelectionType: Skill.self) { selected in
+										selectionMenu(for: Array(selected))
+									} primaryAction: { selected in
+										openPrimarySelection(Array(selected))
+									}
 								.listStyle(.plain)
 								}
 						}
@@ -239,10 +244,6 @@ struct SkillListView: View {
 		}
 		.onChange(of: searchQuery.text) {
 			sharedSearchText?.wrappedValue = searchQuery.text
-		}
-		// Sync single-selection → detail panel
-		.onChange(of: listSelection) {
-			selectedSkill = listSelection.count == 1 ? listSelection.first : nil
 		}
 		// Clear selection when filter changes
 		.onChange(of: filter) {
@@ -375,21 +376,44 @@ struct SkillListView: View {
 			.width(min: 90, ideal: 120)
 		}
 		.contextMenu(forSelectionType: Skill.ID.self) { ids in
-			if let skill = skills.first(where: { ids.contains($0.id) }) {
-				Button(skill.isStarred ? "Unstar" : "Star") { onToggleStar(skill) }
-				Button(
-					skill.installState == .installed ? skill.removalTitle : String(localized: "Install"),
-					role: skill.installState == .installed ? .destructive : nil
-				) {
-					if skill.installState == .installed {
-						requestRemoval(skill)
-					} else {
-						Task { await onInstall(skill) }
-					}
-				}
-			}
+			selectionMenu(for: skills.filter { ids.contains($0.id) })
+		} primaryAction: { ids in
+			openPrimarySelection(skills.filter { ids.contains($0.id) })
 		}
 		.tableStyle(.inset(alternatesRowBackgrounds: true))
+	}
+
+	@ViewBuilder
+	private func selectionMenu(for selectedSkills: [Skill]) -> some View {
+		if selectedSkills.count == 1, let skill = selectedSkills.first {
+			Button(skill.isStarred ? "Unstar" : "Star") { onToggleStar(skill) }
+			if skill.installState == .installed {
+				Button(skill.removalTitle, role: .destructive) { requestRemoval(skill) }
+			} else {
+				Button("Install") { Task { await onInstall(skill) } }
+			}
+			if let onAddToCollection {
+				Button("Add to Preset…") { onAddToCollection(skill) }
+			}
+		} else if selectedSkills.count > 1 {
+			let installable = selectedSkills.filter { $0.installState != .installed }
+			if !installable.isEmpty {
+				Button("Install \(installable.count) Skills") {
+					Task { await installBatch(installable) }
+				}
+			}
+			if let onAddSelectionToCollection {
+				Button("Add \(selectedSkills.count) Skills to Preset…") {
+					onAddSelectionToCollection(selectedSkills.sorted { $0.displayName < $1.displayName })
+				}
+			}
+			Button("Deselect") { listSelection = [] }
+		}
+	}
+
+	private func openPrimarySelection(_ skills: [Skill]) {
+		guard skills.count == 1, let skill = skills.first else { return }
+		selectedSkill = skill
 	}
 
 	private func sourceIcon(for skill: Skill) -> String {

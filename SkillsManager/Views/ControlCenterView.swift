@@ -68,12 +68,12 @@ struct ControlCenterView: View {
 					DashboardStatCard(title: "Active agents", value: "\(activeAgentCount)", symbol: "cpu")
 					DashboardStatCard(title: "Updates available", value: "—", symbol: "arrow.down.circle")
 					DashboardStatCard(title: "Collections", value: "\(collections.count)", symbol: "square.stack.3d.up")
-					DashboardStatCard(title: "Projects", value: "\(projectCount)", symbol: "folder")
+					DashboardStatCard(title: "Project bindings", value: "\(projectCount)", symbol: "folder")
 					DashboardStatCard(title: "Needs repair", value: "\(repairCount)", symbol: "exclamationmark.triangle")
 					DashboardStatCard(title: "Library size", value: "—", symbol: "internaldrive")
 				}
 
-				HStack(alignment: .top, spacing: 12) {
+				LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], alignment: .leading, spacing: 12) {
 					DashboardPanel(title: "Agents", symbol: "cpu") {
 						if detectedAgents.isEmpty {
 							Text("No agents detected").foregroundStyle(.secondary)
